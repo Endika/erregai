@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.4](https://github.com/Endika/erregai/compare/v1.32.3...v1.32.4) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** bump glob override to 14 and cross-spawn to 7.1 ([8f1ff3a](https://github.com/Endika/erregai/commit/8f1ff3a7e1160a7e517a71b9b1f7094dfd183047))
+
 ## [1.32.3](https://github.com/Endika/erregai/compare/v1.32.2...v1.32.3) (2026-11-23)
 
 
