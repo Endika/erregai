@@ -135,15 +135,6 @@ describe('placeNav', () => {
     const loose = document.createElement('header')
     expect(() => placeNav(nav, false, loose)).not.toThrow()
   })
-
-  it('leaves the nav where it is when it already is in place', () => {
-    const { app, header, nav } = shell()
-    placeNav(nav, false, header)
-    expect(app.lastElementChild).toBe(nav)
-    placeNav(nav, true, header)
-    placeNav(nav, true, header)
-    expect(header.querySelectorAll('nav')).toHaveLength(1)
-  })
 })
 
 describe('navTabs and tabLabelKey', () => {

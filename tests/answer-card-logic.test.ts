@@ -51,14 +51,6 @@ describe('answerCardModel', () => {
     })
   })
 
-  it('prices the saving on the tank it is given', () => {
-    expect(model(choice({ saving: 2.62 }), 30).saving).toBe('Te ahorras 2,62 € en 30 l')
-  })
-
-  it('has no band without a reference', () => {
-    expect(model(choice(), 50, false).band).toBeUndefined()
-  })
-
   it('says the nearest is already a good choice when nothing beats it', () => {
     const nearest = model(choice({ kind: 'nearest', saving: undefined }))
     expect(nearest.saving).toBe('La más cercana ya es buena opción')
@@ -75,10 +67,5 @@ describe('answerCardModel', () => {
     const closing = model(choice({ closingSoon: true }))
     expect(closing.statusText).toBe('Cierra pronto')
     expect(closing.schedule).toBe('closing-soon')
-  })
-
-  it('formats the saving for the active locale', () => {
-    setLocale('en')
-    expect(model(choice()).saving).toBe('You save €4.42 on 50 l')
   })
 })

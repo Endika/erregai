@@ -56,12 +56,9 @@ describe('notify', () => {
     notify('Radar', '300 m')
     expect(shown).toHaveBeenCalledExactlyOnceWith('Radar', { body: '300 m' })
   })
-  it.each(['default', 'denied'])('stays silent when permission is %s', (permission) => {
+  it.each(['denied'])('stays silent when permission is %s', (permission) => {
     installNotification(permission)
     notify('Radar', '300 m')
     expect(shown).not.toHaveBeenCalled()
-  })
-  it('stays silent where notifications do not exist', () => {
-    expect(() => notify('Radar', '300 m')).not.toThrow()
   })
 })

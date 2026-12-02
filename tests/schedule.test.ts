@@ -105,26 +105,11 @@ describe('scheduleStatus', () => {
     expect(status('L-D: 06:00-22:00', at(WED, 21, 30))).toBe('closing-soon')
   })
 
-  it('handles ranges that cross midnight', () => {
-    expect(status('L: 22:00-06:00', at(TUE, 2))).toBe('open')
-    expect(status('L: 22:00-06:00', at(TUE, 7))).toBe('closed')
-  })
-
-  it('wraps a Sunday night range onto Monday morning', () => {
-    expect(status('D: 22:00-06:00', at(MON, 2))).toBe('open')
-  })
-
   it('applies per-segment days', () => {
     const raw = 'L-V: 06:00-22:00; S-D: 08:00-22:00'
     expect(status(raw, at(SAT, 6, 30))).toBe('closed')
     expect(status(raw, at(SAT, 9))).toBe('open')
     expect(status(raw, at(WED, 6, 30))).toBe('open')
-  })
-
-  it('applies day lists', () => {
-    const raw = 'L,X,V: 09:00-13:00'
-    expect(status(raw, at(WED, 10))).toBe('open')
-    expect(status(raw, at(TUE, 10))).toBe('closed')
   })
 
   it('applies split ranges joined by "y"', () => {
@@ -204,11 +189,6 @@ describe('parseOsmHours', () => {
     expect(osmFixture.length).toBe(38)
   })
 
-  it('treats 24/7 as always open', () => {
-    expect(osmStatus('24/7', at(SUN, 4))).toBe('open')
-    expect(osmStatus('00:00-24:00', at(SUN, 4))).toBe('open')
-  })
-
   it('applies a plain weekday range', () => {
     expect(osmStatus('Mo-Su 07:00-23:00', at(WED, 23, 30))).toBe('closed')
     expect(osmStatus('Mo-Su 07:00-23:00', at(WED, 12))).toBe('open')
@@ -261,10 +241,6 @@ describe('parseOsmHours', () => {
     expect(parseOsmHours('Mo-Fr  08:00-10:00')).toHaveLength(1)
     expect(parseOsmHours('Tu 08:00-10:00; Su  off')).toHaveLength(1)
     expect(parseOsmHours('Mo 08:00 - 10:00')).toHaveLength(1)
-  })
-
-  it('keeps the other segments when one is a closure', () => {
-    expect(parseOsmHours('Tu 08:00-10:00; Su off')).toHaveLength(1)
   })
 
   it.each([

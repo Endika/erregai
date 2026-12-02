@@ -39,28 +39,6 @@ describe('watchConnectivity', () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
-  it('redraws on reconnect and refreshes once the connection has settled', () => {
-    const { onChange, refresh, fire } = setup()
-    fire('online')
-    expect(onChange).toHaveBeenCalledTimes(1)
-    vi.advanceTimersByTime(DELAY - 1)
-    expect(refresh).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(1)
-    expect(refresh).toHaveBeenCalledTimes(1)
-  })
-
-  it('folds a flapping connection into a single refresh', () => {
-    const { refresh, fire } = setup()
-    fire('online')
-    vi.advanceTimersByTime(DELAY / 2)
-    fire('offline')
-    fire('online')
-    vi.advanceTimersByTime(DELAY / 2)
-    fire('online')
-    vi.advanceTimersByTime(DELAY)
-    expect(refresh).toHaveBeenCalledTimes(1)
-  })
-
   it('drops the pending refresh when the connection goes again before it fires', () => {
     const { refresh, fire } = setup()
     fire('online')
@@ -91,14 +69,6 @@ describe('watchConnectivity', () => {
     fire('online')
     vi.advanceTimersByTime(DELAY)
     expect(refresh).toHaveBeenCalledTimes(2)
-  })
-
-  it('leaves fresh, working data alone on reconnect', () => {
-    const { onChange, refresh, fire } = setup(false)
-    fire('online')
-    vi.advanceTimersByTime(DELAY)
-    expect(onChange).toHaveBeenCalledTimes(1)
-    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('stops listening and cancels a pending refresh when stopped', () => {

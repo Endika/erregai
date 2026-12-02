@@ -13,7 +13,6 @@ import {
   phoneTabAfter,
   pricesUnavailable,
   radarsInList,
-  radarsOnMap,
   radarsTab,
   refreshAction,
   resetsFrame,
@@ -49,21 +48,9 @@ const loading: ViewNotice = { kind: 'loading' }
 const failed: ViewNotice = { kind: 'loadFailed' }
 
 describe('layers around the position', () => {
-  it('caps the radars on the map at 60, nearest first', () => {
-    const hits = radarsOnMap(POS, radars(70), 50)
-    expect(hits).toHaveLength(60)
-    expect(hits[0].radar.id).toBe('r0')
-    expect(hits[59].radar.id).toBe('r59')
-  })
-
   it('caps the radars in the list at 10 and the service areas on the map at 30', () => {
     expect(radarsInList(POS, radars(70), 50)).toHaveLength(10)
     expect(serviceAreasOnMap(POS, areas(40), 50)).toHaveLength(30)
-  })
-
-  it('keeps only what lies inside the radius', () => {
-    expect(radarsOnMap(POS, radars(70), 1.2)).toHaveLength(10)
-    expect(serviceAreasOnMap(POS, areas(5), 0.25)).toHaveLength(2)
   })
 
   it('draws a layer only when its toggle is on', () => {

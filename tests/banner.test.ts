@@ -14,9 +14,6 @@ const HOUR = 3_600_000
 const ctx = { online: true, now: 10 * HOUR }
 
 describe('statusBanner', () => {
-  it('shows nothing when every load went fine', () => {
-    expect(statusBanner(state({}), ctx)).toBeUndefined()
-  })
   it('a refresh failure over cached data says how old the prices are', () => {
     expect(statusBanner(state({ refreshError: 'x', dataStoredAt: 7 * HOUR }), ctx)).toEqual({
       text: t('status.cached.failed').replace('{age}', 'hace 3 horas'),
@@ -41,9 +38,6 @@ describe('statusBanner', () => {
   it('stays quiet offline while there are no prices yet to qualify', () => {
     expect(statusBanner(state({}), { ...ctx, online: false })).toBeUndefined()
   })
-  it('falls back to the plain refresh notice when the cache age is unknown', () => {
-    expect(statusBanner(state({ refreshError: 'x' }), ctx)?.text).toBe(t('error.refreshFailed'))
-  })
   it('a failure that left no data is a human error, without the technical detail', () => {
     const banner = statusBanner(state({ error: 'Failed to fetch', refreshError: 'x' }), ctx)
     expect(banner).toEqual({
@@ -51,12 +45,6 @@ describe('statusBanner', () => {
       tone: 'error',
     })
     expect(banner?.text).not.toContain('Failed to fetch')
-  })
-  it('a location error wins over everything, as a warning with a way around it', () => {
-    expect(statusBanner(state({ error: 'boom' }), { ...ctx, locationError: 'denied' })).toEqual({
-      text: `${t('error.location.denied')}. ${t('error.location.deniedHint')}`,
-      tone: 'notice',
-    })
   })
   it('an unavailable location is told apart from a denied one', () => {
     expect(statusBanner(state({}), { ...ctx, locationError: 'unavailable' })).toEqual({

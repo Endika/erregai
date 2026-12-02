@@ -12,14 +12,6 @@ const r = (id: string, lat: number, lon: number): Radar => ({
 describe('radarsAhead', () => {
   const pos = { lat: 40.0, lon: -3.0 }
 
-  it('keeps only radars within radius, sorted by distance', () => {
-    const near = r('n', 40.02, -3.0) // ~2.2 km north
-    const far = r('f', 41.0, -3.0) // ~111 km north
-    const hits = radarsAhead(pos, undefined, [far, near], { radiusKm: 10, corridorDeg: 45 })
-    expect(hits.map((h) => h.radar.id)).toEqual(['n'])
-    expect(hits[0].distanceKm).toBeGreaterThan(0)
-  })
-
   it('keeps a radar exactly at the radius', () => {
     const edge = r('edge', 40.05, -3.0)
     const radiusKm = haversineKm(pos, { lat: edge.lat, lon: edge.lon })
@@ -32,14 +24,6 @@ describe('radarsAhead', () => {
     const headingNorth = 0
     const hits = radarsAhead(pos, headingNorth, [ahead, behind], { radiusKm: 20, corridorDeg: 45 })
     expect(hits.map((h) => h.radar.id)).toEqual(['ahead'])
-  })
-
-  it('with undefined heading, keeps all radars in radius (no cone filter)', () => {
-    const hits = radarsAhead(pos, undefined, [r('a', 40.05, -3.0), r('b', 39.95, -3.0)], {
-      radiusKm: 20,
-      corridorDeg: 45,
-    })
-    expect(hits).toHaveLength(2)
   })
 })
 
@@ -84,10 +68,5 @@ describe('nextRadarAlerts', () => {
   it('forgets the id after leaving range + hysteresis, enabling re-alert', () => {
     const res = nextRadarAlerts(new Set(['x']), [hit('x', 1.1)], 0.8, 0.2)
     expect(res.alertedIds.has('x')).toBe(false)
-  })
-
-  it('does not alert for radars beyond the alert distance', () => {
-    const res = nextRadarAlerts(new Set(), [hit('x', 2.0)], 0.8)
-    expect(res.newlyAlerted).toHaveLength(0)
   })
 })

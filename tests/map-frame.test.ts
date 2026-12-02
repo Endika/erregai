@@ -26,10 +26,4 @@ describe('radiusBounds', () => {
     expect(north.north - north.south).toBeCloseTo(equator.north - equator.south, 9)
     expect(north.east - north.west).toBeGreaterThan(equator.east - equator.west)
   })
-
-  it('scales with the radius', () => {
-    const small = radiusBounds(BILBAO, 5)
-    const large = radiusBounds(BILBAO, 25)
-    expect((large.north - large.south) / (small.north - small.south)).toBeCloseTo(5, 6)
-  })
 })

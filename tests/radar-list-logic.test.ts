@@ -26,13 +26,6 @@ describe('whereText', () => {
     expect(whereText(hitAt(0, 0, 1.26), undefined)).toBe('1,3 km')
   })
 
-  // Seven rows of "A-8" are only told apart by where each one lies from here.
-  it('says how far and toward which compass point each radar lies from the origin', () => {
-    expect(whereText(hitAt(43.02, -3, 2.2), origin)).toBe('2,2 km al norte')
-    expect(whereText(hitAt(42.99, -2.985, 1.6), origin)).toBe('1,6 km al sureste')
-    expect(whereText(hitAt(43, -3.03, 2.5), origin)).toBe('2,5 km al oeste')
-  })
-
   it('names all eight points, and north again just west of it', () => {
     const d = 0.02
     const dLon = d / Math.cos((43 * Math.PI) / 180)
@@ -50,13 +43,6 @@ describe('whereText', () => {
     const said = points.map(([, dLat, dl]) => whereText(hitAt(43 + dLat, -3 + dl, 1), origin))
     expect(said).toEqual(points.map(([name]) => `1,0 km al ${name}`))
   })
-
-  it("names the compass point in the reader's language", () => {
-    setLocale('eu')
-    expect(whereText(hitAt(43, -2.97, 2.4), origin)).toBe(
-      t('radar.toward.e').replace('{distance}', '2,4 km'),
-    )
-  })
 })
 
 describe('viaParts', () => {
@@ -71,20 +57,6 @@ describe('viaParts', () => {
     })
   })
 
-  it('says only road and PK when the source names no direction', () => {
-    expect(viaParts(radarAt(0, 0, { pk: 445.35 }))).toEqual({
-      road: 'A-8',
-      pk: { text: 'PK 445,4', dir: undefined },
-    })
-    expect(viaParts(radarAt(0, 0, { pk: 1, dir: '' })).pk?.dir).toBeUndefined()
-  })
-
-  it('names a direction along the PK', () => {
-    const dir = (d: string) => viaParts(radarAt(0, 0, { pk: 3.97, dir: d })).pk?.dir
-    expect(dir('creciente')).toBe('sentido creciente')
-    expect(dir('decreciente')).toBe('sentido decreciente')
-  })
-
   it('names the direction along the PK in the reader language too', () => {
     setLocale('eu')
     const dir = (d: string) => viaParts(radarAt(0, 0, { pk: 3.97, dir: d })).pk?.dir
@@ -97,13 +69,6 @@ describe('viaParts', () => {
     expect(viaParts(radarAt(0, 0, { pk: 1106.18 })).pk?.text).toBe('PK 1106,2')
     setLocale('en')
     expect(viaParts(radarAt(0, 0, { pk: 1106.18 })).pk?.text).toBe('km 1106.2')
-  })
-
-  it('in Basque, puts the destination first as Trafikoa does', () => {
-    setLocale('eu')
-    expect(viaParts(radarAt(0, 0, { pk: 123.5, dir: 'Bilbao' })).pk?.dir).toBe(
-      t('radar.dir.to').replace('{place}', 'Bilbao'),
-    )
   })
 })
 

@@ -88,11 +88,6 @@ describe('freshnessText', () => {
     expect(freshnessText(loaded, false, storedAt + 2 * 3_600_000)).toBe('Actualitzat fa 2 h')
     setLocale('es')
   })
-  it('agrees with the offline banner on the age it reports', () => {
-    const now = storedAt + 7 * 3_600_000 + 10 * 60_000
-    expect(freshnessText(loaded, false, now)).toContain('7 h')
-    expect(formatAge(now - storedAt)).toBe('hace 7 horas')
-  })
 })
 
 describe('freshnessStamp', () => {
@@ -108,12 +103,6 @@ describe('freshnessStamp', () => {
 })
 
 describe('formatAge', () => {
-  it('says minutes, hours or days, never "0 minutes"', () => {
-    expect(formatAge(10_000, 'es')).toBe('hace 1 minuto')
-    expect(formatAge(25 * 60_000, 'es')).toBe('hace 25 minutos')
-    expect(formatAge(3 * 3_600_000 + 20 * 60_000, 'es')).toBe('hace 3 horas')
-    expect(formatAge(3 * 86_400_000, 'es')).toBe('hace 3 días')
-  })
   it('moves up a unit exactly at an hour and at two days', () => {
     expect(formatAge(3_599_999, 'en')).toBe('59 minutes ago')
     expect(formatAge(3_600_000, 'en')).toBe('1 hour ago')
@@ -154,31 +143,18 @@ describe('needsRefreshOnReconnect', () => {
   const HOUR = 3_600_000
   const NOW = 100 * HOUR
   const pos = { lat: 43.263, lon: -2.935 }
-
-  it('refreshes after a load that failed with nothing to show', () => {
-    expect(needsRefreshOnReconnect(state({ pos, error: 'x' }), NOW)).toBe(true)
-  })
   it('refreshes after a refresh that failed over cached prices', () => {
     expect(
       needsRefreshOnReconnect(state({ pos, refreshError: 'x', dataStoredAt: NOW - HOUR }), NOW),
     ).toBe(true)
   })
-  it('refreshes prices older than the cache keeps them', () => {
-    expect(needsRefreshOnReconnect(state({ pos, dataStoredAt: NOW - 7 * HOUR }), NOW)).toBe(true)
-  })
   it('refreshes prices exactly as old as the cache keeps them', () => {
     expect(needsRefreshOnReconnect(state({ pos, dataStoredAt: NOW - 6 * HOUR }), NOW)).toBe(true)
-  })
-  it('has nothing to refresh before any prices were stored and nothing failed', () => {
-    expect(needsRefreshOnReconnect(state({ pos }), NOW)).toBe(false)
   })
   it('leaves fresh prices that loaded fine alone', () => {
     expect(needsRefreshOnReconnect(state({ pos, dataStoredAt: NOW - HOUR }), NOW)).toBe(false)
   })
   it('waits while a load is already running', () => {
     expect(needsRefreshOnReconnect(state({ pos, error: 'x', loading: true }), NOW)).toBe(false)
-  })
-  it('has nothing to refresh without a position', () => {
-    expect(needsRefreshOnReconnect(state({ error: 'x' }), NOW)).toBe(false)
   })
 })

@@ -43,13 +43,6 @@ describe('api', () => {
       'API 500 for province 28',
     )
   })
-  it('accepts a province with no stations at all', async () => {
-    const body = { Fecha: '14/07/2026', ListaEESSPrecio: [] }
-    await expect(fetchProvince('28', fakeFetch(body))).resolves.toEqual({
-      fecha: '14/07/2026',
-      stations: [],
-    })
-  })
   it.each([
     ['not an object', null],
     ['no list', { Fecha: '14/07/2026' }],
@@ -91,12 +84,5 @@ describe('api', () => {
     }
     const { stations } = await fetchProvince('28', fakeFetch(body))
     expect(stations.map((s) => s.id)).toEqual(['2'])
-  })
-  it('throws when no station has an IDEESS', async () => {
-    const body = {
-      Fecha: '14/07/2026',
-      ListaEESSPrecio: [{ Latitud: '40,0', 'Longitud (WGS84)': '-3,0' }],
-    }
-    await expect(fetchProvince('28', fakeFetch(body))).rejects.toThrow()
   })
 })

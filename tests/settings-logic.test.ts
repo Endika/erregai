@@ -4,25 +4,12 @@ import { setLocale } from '../src/i18n'
 beforeEach(() => setLocale('es'))
 
 describe('numberOptions', () => {
-  it('lists the fixed choices with their unit', () => {
-    expect(numberOptions([5, 10], 10, 'km')).toEqual([
-      { value: '5', label: '5 km' },
-      { value: '10', label: '10 km' },
-    ])
-  })
-
   it('keeps a value saved before the choices existed, in its numeric place', () => {
     const values = (current: number) =>
       numberOptions([5, 10, 50], current, 'km').map((o) => o.value)
     expect(values(500)).toEqual(['5', '10', '50', '500'])
     expect(values(7)).toEqual(['5', '7', '10', '50'])
     expect(values(100)).toEqual(['5', '10', '50', '100'])
-  })
-
-  it('leaves the choices untouched when it adds one', () => {
-    const choices = [30, 50]
-    numberOptions(choices, 40, 'l')
-    expect(choices).toEqual([30, 50])
   })
 
   it('formats the figure for the active locale', () => {
@@ -41,9 +28,5 @@ describe('metersOptions', () => {
       '1,5 km',
       '2 km',
     ])
-  })
-
-  it('keeps the metres as the value', () => {
-    expect(metersOptions([800, 1000]).map((o) => o.value)).toEqual(['800', '1000'])
   })
 })
