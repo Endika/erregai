@@ -10,7 +10,7 @@ import { placesFromStations } from './lib/places-normalize.mjs'
 const SRC = new URL('../data/raw/places-sources/stations.json', import.meta.url)
 const OUT = new URL('../src/core/places.data.ts', import.meta.url)
 const URL_ALL =
-  'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/'
+  'https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/'
 
 async function load() {
   try {

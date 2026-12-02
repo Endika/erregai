@@ -2,7 +2,7 @@ import { normalizeStation, type RawStation, type Station } from '../core/station
 
 export type FetchFn = typeof fetch
 export const API_BASE =
-  'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes'
+  'https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes'
 export interface ProvinceResult {
   fecha: string
   stations: Station[]
