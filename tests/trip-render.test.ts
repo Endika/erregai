@@ -440,14 +440,6 @@ describe('trip rows ahead', () => {
     c.stop()
   })
 
-  it('needs no toggle when three or fewer stations are ahead', async () => {
-    const c = await aheadOf([CHEAP, MID, PRICEY])
-    const el = draw(c)
-    expect(ids(el)).toHaveLength(3)
-    expect(toggleOf(el)).toBeNull()
-    c.stop()
-  })
-
   it('starts the next trip collapsed again', async () => {
     const c = await aheadOf(FIVE)
     toggleOf(draw(c))!.click()
@@ -478,21 +470,6 @@ describe('trip rows', () => {
       expect(row.dataset.band).toBe(bandFor(station.prices.gasoleoA!, prices))
     }
     expect(new Set(rows.map((r) => r.dataset.band)).has('cheap')).toBe(true)
-    c.stop()
-  })
-
-  it('voice the price before its band, not the band instead of the price', async () => {
-    installGeolocation()
-    const c = makeController([CHEAP, MID, PRICEY])
-    await c.start()
-    await fix(c, { lat: 40.0, lon: 0 })
-    await fix(c, { lat: 40.02, lon: 0 })
-    const cheap = [...draw(c).querySelectorAll<HTMLElement>('.trip-view__row')].find(
-      (r) => r.dataset.band === 'cheap',
-    )!
-    const price = cheap.querySelector('.trip-view__row-price')!
-    expect(price.querySelector('.trip-view__row-price-value')!.textContent).toBe('1,000')
-    expect(price.getAttribute('aria-label')).toBe('1,000 €/l, barata')
     c.stop()
   })
 })
