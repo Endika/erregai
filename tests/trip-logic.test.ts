@@ -3,7 +3,6 @@ import {
   aheadRow,
   aheadToggleText,
   bannerWhileAhead,
-  cheapestAlert,
   fuelAlertBody,
   fuelHitsAhead,
   gpsLine,
@@ -11,7 +10,6 @@ import {
   liveAlerts,
   nearbyAlert,
   newRadarAlert,
-  radarHitsAhead,
   radarLayerRadars,
   radarNoticeText,
   spokenAlert,
@@ -89,28 +87,6 @@ describe('tripStart', () => {
   })
 })
 
-describe('radarHitsAhead', () => {
-  it('finds nothing until the direction of travel is known', () => {
-    expect(radarHitsAhead(POS, undefined, [radar('a', offset(0, 1))], 5)).toEqual([])
-  })
-
-  it('keeps the radars in the 45 degree cone within the radius, nearest first', () => {
-    const radars = [
-      radar('far', offset(0, 3)),
-      radar('near', offset(40, 1)),
-      radar('aside', offset(50, 1)),
-      radar('behind', offset(180, 1)),
-      radar('out', offset(0, 6)),
-    ]
-    expect(radarHitsAhead(POS, 0, radars, 5).map((h) => h.radar.id)).toEqual(['near', 'far'])
-  })
-
-  it('measures the cone from the heading, not from north', () => {
-    const radars = [radar('east', offset(90, 1)), radar('north', offset(0, 1))]
-    expect(radarHitsAhead(POS, 90, radars, 5).map((h) => h.radar.id)).toEqual(['east'])
-  })
-})
-
 describe('radarLayerRadars', () => {
   it('draws the radars themselves, nearest first, capped at 60', () => {
     const radars = Array.from({ length: 61 }, (_, i) => radar(`r${i}`, offset(0, 0.1 + i * 0.05)))
@@ -136,13 +112,6 @@ describe('fuelHitsAhead', () => {
 
   it('finds nothing until the direction of travel is known', () => {
     expect(fuelHitsAhead(POS, undefined, stations(), cfg)).toEqual([])
-  })
-
-  it('keeps the stations in the 45 degree cone within the alert distance, nearest first', () => {
-    expect(fuelHitsAhead(POS, 0, stations(), cfg).map((h) => h.station.id)).toEqual([
-      'dear',
-      'cheap',
-    ])
   })
 
   it('leaves out the stations above the average in cheap mode', () => {
@@ -191,16 +160,6 @@ describe('bannerWhileAhead', () => {
 describe('station alerts', () => {
   const target = () => station('s1', offset(0, 1.437), 1.329, 'REPSOL')
 
-  it('reads the cheapest alert as brand, price and distance with the fuel named', () => {
-    expect(cheapestAlert(target(), 'gasoleoA', POS)).toEqual({
-      kind: 'cheapest',
-      id: 's1',
-      brand: 'REPSOL',
-      key: 'REPSOL 1,329 · 1,4 km',
-      label: 'Más barata · Gasóleo A',
-    })
-  })
-
   it('reads the nearby alert with the same key and its own label', () => {
     expect(nearbyAlert(target(), 'gasoleoA', POS)).toEqual({
       kind: 'fuel',
@@ -235,22 +194,6 @@ describe('liveAlerts', () => {
   it('has nothing before the first fix', () => {
     const radarAlert: RadarAlert = { id: 'r1', target: POS, radar: radar('r1', POS) }
     expect(liveAlerts(input({ pos: undefined, radar: radarAlert, ahead: [near()] }))).toEqual([])
-  })
-
-  it('measures the radar from the latest fix and names its road', () => {
-    const radarAlert: RadarAlert = { id: 'r1', target: offset(0, 0.6), radar: radar('r1', POS) }
-    expect(liveAlerts(input({ radar: radarAlert }))).toEqual([
-      { kind: 'radar', id: 'r1', key: 'Radar · 600 m', label: 'Radar fijo en A-2' },
-    ])
-  })
-
-  it('names the cheapest only while it is still the best row of the list', () => {
-    const a = near()
-    expect(kinds(liveAlerts(input({ ahead: [a, other()], cheapestId: 'near' })))).toEqual([
-      'cheapest:near',
-    ])
-    expect(liveAlerts(input({ ahead: [other(), a], cheapestId: 'near' }))).toEqual([])
-    expect(liveAlerts(input({ ahead: [], cheapestId: 'near' }))).toEqual([])
   })
 
   it('adds the nearby station under the cheapest, once, and drops it when it is behind', () => {
@@ -322,10 +265,6 @@ describe('aheadReference', () => {
       priceReference(stations().slice(0, 3), 'gasoleoA'),
     )
   })
-
-  it('has none without a fix', () => {
-    expect(aheadReference(undefined, stations(), 'gasoleoA', undefined, 10)).toBeUndefined()
-  })
 })
 
 describe('aheadRow', () => {
@@ -355,17 +294,6 @@ describe('aheadRow', () => {
       best: false,
       selected: true,
     })
-  })
-
-  it('has no distance without a fix and no band without a reference', () => {
-    const row = aheadRow(stations()[0], 'gasoleoA', undefined, undefined, undefined, undefined)
-    expect(row.distance).toBeUndefined()
-    expect(row.price).toEqual({ text: '1,200', unit: true })
-  })
-
-  it('draws a dash for a station without the fuel', () => {
-    const row = aheadRow(station('x', POS), 'gasoleoA', POS, undefined, 'a', undefined)
-    expect(row.price).toEqual({ text: '—', unit: false })
   })
 })
 

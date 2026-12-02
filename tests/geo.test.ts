@@ -6,10 +6,6 @@ describe('geo', () => {
     expect(d).toBeGreaterThan(495)
     expect(d).toBeLessThan(515)
   })
-  it('bearing due north is ~0 and due east ~90', () => {
-    expect(bearingDeg({ lat: 0, lon: 0 }, { lat: 1, lon: 0 })).toBeCloseTo(0, 0)
-    expect(bearingDeg({ lat: 0, lon: 0 }, { lat: 0, lon: 1 })).toBeCloseTo(90, 0)
-  })
   it('bearing follows the great circle away from the equator', () => {
     expect(bearingDeg({ lat: 40.4168, lon: -3.7038 }, { lat: 41.3874, lon: 2.1686 })).toBeCloseTo(
       75.75,

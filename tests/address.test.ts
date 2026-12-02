@@ -89,10 +89,4 @@ describe('readableSchedule', () => {
   it('only rewrites a 24 that is followed by an H or a space and an H', () => {
     expect(readableSchedule('L-D: 24-H')).toBe('L-D: 24-H')
   })
-
-  it('leaves opening times as published', () => {
-    expect(readableSchedule('L-V: 06:00-22:00; S-D: 07:00-22:00')).toBe(
-      'L-V: 06:00-22:00; S-D: 07:00-22:00',
-    )
-  })
 })

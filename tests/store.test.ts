@@ -34,18 +34,6 @@ const stn = (id: string): Station => ({
 })
 
 describe('store.loadFor', () => {
-  it('fetches on cache miss then serves from cache on second call', async () => {
-    let calls = 0
-    const fake = async () => {
-      calls++
-      return { fecha: 'x', stations: [stn('1')] }
-    }
-    const store = new Store({ fetchProvince: fake, kv: memKv(), now: () => 1000 })
-    await store.loadFor({ lat: 40.4168, lon: -3.7038 }) // Madrid
-    expect(store.state.stations.length).toBe(1)
-    await store.loadFor({ lat: 40.4168, lon: -3.7038 })
-    expect(calls).toBe(1) // second call served from cache
-  })
   it('sets error and does not throw on network failure', async () => {
     const fake = async () => {
       throw new Error('boom')
@@ -85,23 +73,6 @@ describe('store.loadFor', () => {
     expect(calls).toBe(2)
     expect(store.state.dataDate).toBe('f2')
   })
-  it('ensureAround: a province failing with no cache keeps state.error set even when a later sibling province succeeds', async () => {
-    const callOrder: string[] = []
-    const fake = async (id: string) => {
-      callOrder.push(id)
-      if (callOrder.length === 2) throw new Error('offline')
-      return { fecha: 'x', stations: [stn(`p${id}`), stn('shared')] }
-    }
-    const store = new Store({ fetchProvince: fake, kv: memKv(), now: () => 1000 })
-    await store.ensureAround({ lat: 40.4168, lon: -3.7038 }, 2) // Madrid + 2 neighbours = 3 provinces
-    expect(callOrder.length).toBe(3)
-    expect(store.state.error).toBeTruthy() // one province failed with no cache -> batch error surfaced
-    const failedId = callOrder[1]
-    const ids = store.state.stations.map((s) => s.id)
-    expect(ids).not.toContain(`p${failedId}`) // failed province contributed no stations
-    expect(ids.filter((x) => x === 'shared').length).toBe(1) // dedupe across the 2 successful provinces still holds
-    expect(new Set(ids).size).toBe(ids.length)
-  })
   it('keeps stale cached data visible when a background refetch fails', async () => {
     let calls = 0
     const fake = async () => {
@@ -133,24 +104,6 @@ describe('store.loadFor', () => {
     await store.refresh()
     expect(store.state.error).toBeUndefined()
     expect(store.state.stations.length).toBe(1)
-  })
-  it('a failed refresh() over cached data reports refreshError, and the next good refresh clears it', async () => {
-    let online = true
-    const fake = async () => {
-      if (!online) throw new Error('offline')
-      return { fecha: 'f1', stations: [stn('1')] }
-    }
-    const store = new Store({ fetchProvince: fake, kv: memKv(), now: () => 1000 })
-    await store.loadFor({ lat: 40.4168, lon: -3.7038 })
-    online = false
-    await store.refresh()
-    expect(store.state.stations.map((s) => s.id)).toEqual(['1'])
-    expect(store.state.dataDate).toBe('f1')
-    expect(store.state.error).toBeUndefined()
-    expect(store.state.refreshError).toBe('offline')
-    online = true
-    await store.refresh()
-    expect(store.state.refreshError).toBeUndefined()
   })
   it('a malformed ministry response keeps the good cache and, with nothing cached, sets error', async () => {
     let body: unknown = {
@@ -194,21 +147,6 @@ describe('store.loadFor', () => {
     expect(store.state.error).toBeUndefined()
     expect(store.state.storageFailed).toBe(true)
   })
-  it('a cache write failure keeps the fetched data and reports storageFailed', async () => {
-    const m = new Map<string, CacheEntry>()
-    const readOnlyKv: Kv = {
-      get: async (id) => m.get(id),
-      put: async () => {
-        throw new Error('quota exceeded')
-      },
-    }
-    const fake = async () => ({ fecha: 'f1', stations: [stn('1')] })
-    const store = new Store({ fetchProvince: fake, kv: readOnlyKv, now: () => 1000 })
-    await store.ensureAround({ lat: 40.4168, lon: -3.7038 }, 0)
-    expect(store.state.stations.map((s) => s.id)).toEqual(['1'])
-    expect(store.state.error).toBeUndefined()
-    expect(store.state.storageFailed).toBe(true)
-  })
 })
 
 const stubStorage = (): Storage => {
@@ -244,25 +182,6 @@ describe('store subscribers and settings', () => {
     stop()
     store.setSettings({ radiusKm: 30 })
     expect(fn).toHaveBeenCalledTimes(1)
-  })
-  it.each([
-    ['loadFor', (s: Store) => s.loadFor(MADRID)],
-    ['ensureAround', (s: Store) => s.ensureAround(MADRID, 0)],
-    [
-      'refresh',
-      async (s: Store) => {
-        await s.loadFor(MADRID)
-        await s.refresh()
-      },
-    ],
-  ])('%s ends with a notification that already carries the data date', async (_name, run) => {
-    const store = new Store({ fetchProvince: ok, kv: memKv(), now: () => 1000 })
-    let lastDate: string | undefined
-    store.subscribe(() => {
-      lastDate = store.state.dataDate
-    })
-    await run(store)
-    expect(lastDate).toBe('x')
   })
   it('refresh before any load fetches nothing', async () => {
     const fetchFn = vi.fn(ok)

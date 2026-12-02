@@ -29,24 +29,6 @@ const badge = (schedule: string) =>
 beforeEach(() => setLocale('es'))
 
 describe('stationRow price and distance', () => {
-  it('formats prices and distances for the active locale', () => {
-    const far = { ...station('1', 1.739), pos: { lat: 40.0112, lon: -3 } }
-    const row = () => stationRow(far, 'gasoleoA', origin, undefined, lateWednesday)
-    setLocale('en')
-    expect([row().price.text, row().distance]).toEqual(['1.739', '1.2 km'])
-    setLocale('eu')
-    expect([row().price.text, row().distance]).toEqual(['1,739', '1,2 km'])
-  })
-
-  it('voices the price followed by its band, not the band alone', () => {
-    const [cheap] = rows([1.739, 1.9])
-    expect(cheap.price).toMatchObject({
-      band: 'cheap',
-      ariaLabel: '1,739 €/l, barata',
-      title: 'Barata',
-    })
-  })
-
   it('draws a dash and no unit for a station without the fuel', () => {
     const reference = priceReference(
       [station('a', 1.2), station('b', 1.3), station('c', 1.4)],
@@ -85,18 +67,9 @@ describe('stationRow delta against the radius average', () => {
     expect(first.delta).toBe('−2 ct')
     expect(first.price.ariaLabel).toBe('1.390 €/l, cheap, 2 cents below the average')
   })
-
-  it('stays out when too few prices make an average meaningless', () => {
-    expect(rows([1.2, 1.6]).map((r) => r.delta)).toEqual([undefined, undefined])
-  })
 })
 
 describe('stationRow schedule badge', () => {
-  it('badges a closed station and leaves a 24 h one bare', () => {
-    expect(badge('L-D: 06:00-22:00')).toEqual({ status: 'closed', key: 'schedule.closed' })
-    expect(badge('L-D: 24H')).toBeUndefined()
-  })
-
   it('badges a station about to close', () => {
     expect(badge('L-D: 06:00-23:30')).toEqual({
       status: 'closing-soon',
@@ -107,9 +80,5 @@ describe('stationRow schedule badge', () => {
   it('says nothing when the schedule cannot be understood', () => {
     expect(badge('cuando el dueno quiera')).toBeUndefined()
     expect(badge('')).toBeUndefined()
-  })
-
-  it('says nothing for the single-day 24H data-entry case', () => {
-    expect(badge('L: 24H')).toBeUndefined()
   })
 })

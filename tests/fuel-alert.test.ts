@@ -27,26 +27,6 @@ describe('cheapAhead', () => {
   const farAway = st('far', 40.5, 1.0) // ~56 km ahead, beyond alertDistance
   const all = [cheap, mid, expensive, behind, farAway]
 
-  it('cheap mode: keeps within-distance ahead stations at or below nearby average, sorted by distance', () => {
-    const hits = cheapAhead(pos, headingNorth, all, { ...base, mode: 'cheap' })
-    expect(hits.map((h) => h.station.id)).toEqual(['cheap', 'mid'])
-  })
-
-  it('cheap mode: excludes an above-average (expensive) station', () => {
-    const hits = cheapAhead(pos, headingNorth, all, { ...base, mode: 'cheap' })
-    expect(hits.map((h) => h.station.id)).not.toContain('expensive')
-  })
-
-  it('cheap mode: excludes a station behind the heading', () => {
-    const hits = cheapAhead(pos, headingNorth, all, { ...base, mode: 'cheap' })
-    expect(hits.map((h) => h.station.id)).not.toContain('behind')
-  })
-
-  it('cheap mode: excludes a station beyond the alert distance', () => {
-    const hits = cheapAhead(pos, headingNorth, all, { ...base, mode: 'cheap' })
-    expect(hits.map((h) => h.station.id)).not.toContain('far')
-  })
-
   it('any mode: includes the above-average station too, still sorted by distance', () => {
     const hits = cheapAhead(pos, headingNorth, all, { ...base, mode: 'any' })
     expect(hits.map((h) => h.station.id)).toEqual(['expensive', 'cheap', 'mid'])

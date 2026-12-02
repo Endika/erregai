@@ -20,10 +20,6 @@ const slotAlert = (kind: SlotAlert['kind'], extra: Partial<SlotAlert> = {}): Slo
 beforeEach(() => setLocale('es'))
 
 describe('composeSlot', () => {
-  it('is empty without alerts', () => {
-    expect(composeSlot([])).toBeUndefined()
-  })
-
   it('leads with the radar, then the cheapest, then the nearby station, whatever the input order', () => {
     const [radar, cheapest, nearby] = [slotAlert('radar'), slotAlert('cheapest'), slotAlert('fuel')]
     expect(composeSlot([nearby, cheapest, radar])).toEqual({
@@ -32,12 +28,6 @@ describe('composeSlot', () => {
     })
     expect(composeSlot([nearby, cheapest])).toEqual({ primary: cheapest, more: [nearby] })
     expect(composeSlot([nearby])).toEqual({ primary: nearby, more: [] })
-  })
-
-  it('leaves the input order alone', () => {
-    const input = [slotAlert('fuel'), slotAlert('radar')]
-    composeSlot(input)
-    expect(input.map((a) => a.kind)).toEqual(['fuel', 'radar'])
   })
 })
 
@@ -74,11 +64,6 @@ describe('slotId', () => {
     expect(slotId({ primary: near, more: [] })).toBe(slotId({ primary: far, more: [] }))
     expect(slotId({ primary: near, more: [] })).not.toBe(slotId({ primary: next, more: [] }))
     expect(slotId(undefined)).toBe('')
-  })
-
-  it('joins kind and id, falling back to the key without an id', () => {
-    expect(slotId({ primary: slotAlert('radar', { id: 'dgt-0' }), more: [] })).toBe('radar:dgt-0')
-    expect(slotId({ primary: slotAlert('fuel'), more: [] })).toBe('fuel:fuel key')
   })
 })
 

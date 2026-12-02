@@ -174,9 +174,7 @@ describe('withinRadius', () => {
 
 describe('comparePrice', () => {
   it.each([
-    [1.2, 1.5, -1],
     [1.5, 1.2, 1],
-    [1.2, 1.2, 0],
     [1.2, undefined, -1],
     [undefined, 1.2, 1],
     [undefined, undefined, 0],

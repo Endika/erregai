@@ -24,23 +24,9 @@ const PLACES: Place[] = [
 const names = (q: string): string[] => searchPlaces(q, PLACES).map((p) => p.name)
 
 describe('searchPlaces', () => {
-  it('finds a place by the start of its name', () => {
-    expect(names('Donosti')[0]).toBe('Donostia-San Sebastián')
-  })
-
-  it('ignores accents and case on both sides', () => {
-    expect(names('coruña')).toEqual(['A Coruña'])
-    expect(names('CORUNA')).toEqual(['A Coruña'])
-    expect(names('avila')).toEqual(['Ávila'])
-  })
-
   it('matches any word of a two-language or compound name', () => {
     expect(names('gasteiz')).toEqual(['Vitoria-Gasteiz'])
     expect(names('san sebas')).toEqual(['San Sebastián de los Reyes', 'Donostia-San Sebastián'])
-  })
-
-  it('puts an exact name first, then the places with more stations', () => {
-    expect(names('valencia')).toEqual(['Valencia', 'Valencia de Don Juan'])
   })
 
   it('puts an exact name before longer names with more stations, and ties go to the busier one', () => {

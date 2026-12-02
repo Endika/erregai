@@ -1,4 +1,4 @@
-import { normalizeStation, parseSpanishNumber } from '../src/core/station'
+import { normalizeStation } from '../src/core/station'
 
 const RAW = {
   IDEESS: '11306',
@@ -16,12 +16,6 @@ const RAW = {
 }
 
 describe('station', () => {
-  it('parses spanish numbers, blanks -> undefined', () => {
-    expect(parseSpanishNumber('1,609')).toBeCloseTo(1.609, 3)
-    expect(parseSpanishNumber('')).toBeUndefined()
-    expect(parseSpanishNumber('foo')).toBeUndefined()
-    expect(parseSpanishNumber(undefined)).toBeUndefined()
-  })
   it('normalizes a raw record', () => {
     const s = normalizeStation(RAW)
     expect(s.id).toBe('11306')

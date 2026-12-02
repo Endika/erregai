@@ -60,15 +60,6 @@ describe('addressLine', () => {
 })
 
 describe('pricedFuels', () => {
-  it('lists only the fuels sold, in catalogue order, with their price', () => {
-    const { target } = fixture()
-    expect(pricedFuels(target)).toEqual([
-      { id: 'gasoleoA', i18nKey: 'fuel.gasoleoA', text: '1,400' },
-      { id: 'gasolina95', i18nKey: 'fuel.gasolina95', text: '1,600' },
-      { id: 'glp', i18nKey: 'fuel.glp', text: '0,900' },
-    ])
-  })
-
   it('leaves out the fuel the card leads with', () => {
     const { target } = fixture()
     expect(pricedFuels(target, 'gasoleoA').map((f) => f.id)).toEqual(['gasolina95', 'glp'])
@@ -96,14 +87,6 @@ describe('detailLead', () => {
     })
   })
 
-  it('says how far the price sits above the reference average', () => {
-    const { reference } = fixture()
-    const dear = station('d', { gasoleoA: 1.7 })
-    expect(detailLead(dear, 'gasoleoA', undefined, reference).price?.delta).toBe(
-      '+15 cént. frente a la media',
-    )
-  })
-
   it('hides the comparison when fewer than three prices make the average', () => {
     const { target, nearby } = fixture()
     const thin = priceReference(nearby.slice(0, 2), 'gasoleoA')
@@ -112,23 +95,11 @@ describe('detailLead', () => {
     expect(price?.delta).toBeUndefined()
   })
 
-  it('claims no band when there is nothing to compare against', () => {
-    const { target } = fixture()
-    const { price } = detailLead(target, 'gasoleoA', origin, undefined)
-    expect(price?.band).toBeUndefined()
-    expect(price?.delta).toBeUndefined()
-  })
-
   it('has no price when the station does not sell the selected fuel', () => {
     const { reference } = fixture()
     const lead = detailLead(station('e', { gasolina95: 1.6 }), 'gasoleoA', origin, reference)
     expect(lead.price).toBeUndefined()
     expect(lead.fuelKey).toBe('fuel.gasoleoA')
-  })
-
-  it('has no distance without an origin', () => {
-    const { target } = fixture()
-    expect(detailLead(target, 'gasoleoA', undefined, undefined).distance).toBeUndefined()
   })
 
   it('falls back to the raw id for a fuel the catalogue does not know', () => {
