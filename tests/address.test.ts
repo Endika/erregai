@@ -35,6 +35,31 @@ describe('readableAddress', () => {
     ['AUTOVIA VALENCIA/ ALCOY CV 40 KM. 14', 'Autovia Valencia/ Alcoy CV 40 km. 14'],
     ['CL 5 DE MAYO, 2', 'Cl 5 de Mayo, 2'],
     ['ZIOBI,6. POL. INDUSTRIAL ALKAIAGA', 'Ziobi,6. Pol. Industrial Alkaiaga'],
+    [
+      'CALLE DE DEL DELS LA LAS LES LOS EL ELS EN AL POR CON DO DA DOS DAS MAYOR',
+      'Calle de del dels la las les los el els en al por con do da dos das Mayor',
+    ],
+    ['CALLE ABCDE-IV', 'Calle Abcde-IV'],
+    ['CARRETERA CV-XX', 'Carretera CV-XX'],
+    ['CARRETERA N-IVA', 'Carretera N-Iva'],
+    ['AUTOVIA ÑÑ-IV', 'Autovia Ññ-IV'],
+    ['CALLE MAYOR SN', 'Calle Mayor SN'],
+    ['CALLE MAYOR PK 4', 'Calle Mayor PK 4'],
+    ['CL 1 CR 2 AV 3 CM 4 PZ 5 PS 6', 'Cl 1 Cr 2 Av 3 Cm 4 Pz 5 Ps 6'],
+    ['CALLE 5 Y 7', 'Calle 5 y 7'],
+    ['CALLE 5 E 7', 'Calle 5 e 7'],
+    ['CALLE FUENTES E HIJOS', 'Calle Fuentes e Hijos'],
+    ['CALLE AP, 7', 'Calle Ap, 7'],
+    ['CALLE AP A7', 'Calle Ap A7'],
+    ['CALLE AKM', 'Calle Akm'],
+    ['CALLE DE-LA CRUZ', 'Calle de-La Cruz'],
+    ['DE-LA CRUZ', 'De-La Cruz'],
+    ['PARCELA 12B', 'Parcela 12B'],
+    ["CALLE AB'CD", "Calle Ab'cd"],
+    ["CARRER D'EN BAS", "Carrer d'En Bas"],
+    ['CALLE X, DE LA CRUZ', 'Calle X, De la Cruz'],
+    ['CALLE A,B DE LA CRUZ', 'Calle A,B De la Cruz'],
+    ['FOO " BAR', 'Foo " Bar'],
   ])('%s → %s', (raw, readable) => {
     expect(readableAddress(raw)).toBe(readable)
   })
@@ -57,6 +82,10 @@ describe('readableSchedule', () => {
   it('spells a full day as hours, not a capital H', () => {
     expect(readableSchedule('L-D: 24H')).toBe('L-D: 24 h')
     expect(readableSchedule('L: 24H')).toBe('L: 24 h')
+  })
+
+  it('only rewrites a 24 that is followed by an H or a space and an H', () => {
+    expect(readableSchedule('L-D: 24-H')).toBe('L-D: 24-H')
   })
 
   it('leaves opening times as published', () => {
