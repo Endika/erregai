@@ -1,22 +1,9 @@
 import type { Station } from '../core/station'
 import type { FuelId } from '../core/fuels'
-import { haversineKm, type LatLon } from '../core/geo'
-import {
-  centsFromAverage,
-  priceOf,
-  priceReference,
-  stationBand,
-  type PriceReference,
-} from '../core/pricing'
-import { parseSchedule, scheduleStatus } from '../core/schedule'
+import type { LatLon } from '../core/geo'
+import { priceReference, type PriceReference } from '../core/pricing'
 import { t } from '../i18n'
-import {
-  formatKm,
-  formatPrice,
-  priceWithBand,
-  priceWithBandAndDelta,
-  rowAverageDelta,
-} from '../i18n/format'
+import { stationRow } from './list-logic'
 
 const BANDS = ['cheap', 'mid', 'expensive'] as const
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -94,7 +81,7 @@ export function renderList(
   let selectedRow: HTMLElement | undefined
 
   for (const station of stations) {
-    const price = priceOf(station, fuel)
+    const model = stationRow(station, fuel, origin, reference, now)
 
     const row = document.createElement('button')
     row.type = 'button'
@@ -113,28 +100,20 @@ export function renderList(
     priceEl.className = 'station-row__price'
     const value = document.createElement('span')
     value.className = 'station-row__price-value'
-    value.textContent = price !== undefined ? formatPrice(price) : '—'
+    value.textContent = model.price.text
     priceEl.appendChild(value)
 
-    const band = stationBand(station, fuel, reference)
-    const cents = price !== undefined ? centsFromAverage(price, reference) : undefined
-    if (price !== undefined) {
-      // The aria-label already says "€/l", so the visible unit stays silent.
+    if (model.price.unit) {
       const unit = document.createElement('span')
       unit.className = 'station-row__price-unit'
       unit.setAttribute('aria-hidden', 'true')
       unit.textContent = '€/l'
       priceEl.append(' ', unit)
-      if (band) {
-        row.dataset.band = band
-        priceEl.title = t(`band.${band}`)
-        priceEl.setAttribute(
-          'aria-label',
-          cents !== undefined
-            ? priceWithBandAndDelta(price, band, cents)
-            : priceWithBand(price, band),
-        )
-      }
+    }
+    if (model.price.band) {
+      row.dataset.band = model.price.band
+      priceEl.title = model.price.title!
+      priceEl.setAttribute('aria-label', model.price.ariaLabel!)
     }
 
     const head = document.createElement('span')
@@ -152,26 +131,23 @@ export function renderList(
 
     const distance = document.createElement('span')
     distance.className = 'station-row__distance'
-    distance.textContent = formatKm(haversineKm(origin, station.pos))
+    distance.textContent = model.distance
 
     const meta = document.createElement('span')
     meta.className = 'station-row__meta'
     meta.append(town, separator, distance)
-    const status = scheduleStatus(parseSchedule(station.schedule), now)
-    if (status === 'closed' || status === 'closing-soon') {
+    if (model.badge) {
       const badge = document.createElement('span')
       badge.className = 'station-row__schedule'
-      badge.dataset.schedule = status
-      badge.textContent = t(status === 'closed' ? 'schedule.closed' : 'schedule.closingSoon')
+      badge.dataset.schedule = model.badge.status
+      badge.textContent = t(model.badge.key)
       meta.appendChild(badge)
     }
-    // A word next to the colour, so the band never rests on hue alone. The pill
-    // already voices it, so the visible copy stays silent.
-    if (cents !== undefined) {
+    if (model.delta !== undefined) {
       const delta = document.createElement('span')
       delta.className = 'station-row__delta'
       delta.setAttribute('aria-hidden', 'true')
-      delta.textContent = rowAverageDelta(cents)
+      delta.textContent = model.delta
       meta.appendChild(delta)
     }
 

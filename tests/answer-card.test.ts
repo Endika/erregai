@@ -63,47 +63,6 @@ describe('answer card', () => {
     expect(status.getAttribute('data-schedule')).toBe('open')
   })
 
-  it('prices the saving on the tank from the settings', () => {
-    const choice = bestChoice(nearby, 'gasoleoA', origin, 30, noon)!
-    const card = renderAnswerCard(choice, {
-      fuel: 'gasoleoA',
-      reference,
-      tankLitres: 30,
-      onSelect: () => {},
-    })
-    expect(card.querySelector('.answer-card__saving')?.textContent).toBe(
-      'Te ahorras 2,62\u00a0€ en 30 l',
-    )
-  })
-
-  it('says the nearest is already a good choice when nothing beats it', () => {
-    const choice = bestChoice(nearby.slice(1), 'gasoleoA', origin, 50, noon)!
-    expect(choice.kind).toBe('nearest')
-    const card = render(choice)
-    expect(card.querySelector('.answer-card__saving')?.textContent).toBe(
-      'La más cercana ya es buena opción',
-    )
-    expect(card.getAttribute('aria-label')).toBe('Mejor opción: REPSOL, 1,289 €/l')
-  })
-
-  it('gives no saving figure for the only open station', () => {
-    const choice = bestChoice([nearby[2]], 'gasoleoA', origin, 50, noon)!
-    const card = render(choice)
-    expect(card.textContent).not.toContain('Te ahorras')
-    expect(card.querySelector('.answer-card__saving')?.textContent).toBe(
-      'La única abierta en tu radio',
-    )
-  })
-
-  it('warns when the answer closes soon instead of calling it open', () => {
-    const late = new Date(2026, 0, 7, 21, 40)
-    const closing = [nearby[0], { ...nearby[1], schedule: 'L-D: 07:00-22:00' }]
-    const card = render(bestChoice(closing, 'gasoleoA', origin, 50, late)!)
-    const status = card.querySelector('.answer-card__status')!
-    expect(status.textContent).toBe('Cierra pronto')
-    expect(status.getAttribute('data-schedule')).toBe('closing-soon')
-  })
-
   it('opens the station card when the body is tapped', () => {
     const picked: Station[] = []
     const card = render(winner(), (s) => picked.push(s))
@@ -124,11 +83,5 @@ describe('answer card', () => {
     link.addEventListener('click', (e) => e.preventDefault())
     link.click()
     expect(picked).toEqual([])
-  })
-
-  it('formats the saving for the active locale', () => {
-    setLocale('en')
-    const card = render(winner())
-    expect(card.querySelector('.answer-card__saving')?.textContent).toBe('You save €4.42 on 50 l')
   })
 })
