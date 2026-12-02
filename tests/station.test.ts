@@ -20,6 +20,7 @@ describe('station', () => {
     expect(parseSpanishNumber('1,609')).toBeCloseTo(1.609, 3)
     expect(parseSpanishNumber('')).toBeUndefined()
     expect(parseSpanishNumber('foo')).toBeUndefined()
+    expect(parseSpanishNumber(undefined)).toBeUndefined()
   })
   it('normalizes a raw record', () => {
     const s = normalizeStation(RAW)
@@ -30,5 +31,26 @@ describe('station', () => {
     expect(s.prices.gasoleoA).toBeCloseTo(1.609, 3)
     expect(s.prices.gasoleoB).toBeUndefined() // blank omitted
     expect('glp' in s.prices).toBe(false) // blank omitted
+    expect(s).toMatchObject({
+      name: 'GALP',
+      address: 'AUTOPISTA AP 7 KM. 696',
+      town: 'Agost',
+      schedule: 'L-D: 24H',
+    })
+  })
+  it('leaves text empty and coordinates unreadable when the record lacks them', () => {
+    expect(normalizeStation({})).toStrictEqual({
+      id: '',
+      brand: '',
+      name: '',
+      pos: { lat: NaN, lon: NaN },
+      address: '',
+      town: '',
+      schedule: '',
+      prices: {},
+    })
+  })
+  it('falls back to the locality when the record has no municipality', () => {
+    expect(normalizeStation({ Localidad: 'AGOST' }).town).toBe('AGOST')
   })
 })

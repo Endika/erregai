@@ -44,6 +44,7 @@ export function updateTrip(
   )
   // Until the direction of travel is known, "ahead" would include what lies behind.
   const ahead =
+    // Stryker disable next-line ConditionalExpression: without a heading the cone test is NaN, false for every station; the guard narrows the type
     heading === undefined
       ? []
       : stations

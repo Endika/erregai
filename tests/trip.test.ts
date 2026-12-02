@@ -1,3 +1,4 @@
+import { haversineKm } from '../src/core/geo'
 import { newTripState, updateTrip } from '../src/core/trip'
 import type { Station } from '../src/core/station'
 
@@ -34,6 +35,26 @@ describe('trip', () => {
     expect(again.alert).toBeUndefined()
     const cheaper = updateTrip(again.state, { lat: 40.3, lon: 0 }, [st('c', 40.4, 1.1)], cfg)
     expect(cheaper.alert?.id).toBe('c')
+  })
+  it('starts with nothing known', () => {
+    expect(newTripState()).toStrictEqual({
+      headingDeg: undefined,
+      headingAnchor: undefined,
+      lastPos: undefined,
+      bestSeenPrice: undefined,
+    })
+  })
+  it('leaves out stations that do not sell the fuel or lie beyond the radius, keeping one at the edge', () => {
+    const seeded = updateTrip(newTripState(), { lat: 40, lon: 0 }, [], cfg).state
+    const pos = { lat: 40.1, lon: 0 }
+    const unpriced: Station = { ...st('unpriced', 40.2, 1.0), prices: {} }
+    const edge = st('edge', 40.3, 1.5)
+    const radiusKm = haversineKm(pos, edge.pos)
+    const u = updateTrip(seeded, pos, [unpriced, edge, st('beyond', 40.4, 1.2)], {
+      ...cfg,
+      radiusKm,
+    })
+    expect(u.ahead.map((x) => x.id)).toEqual(['edge'])
   })
   it('without a heading nothing is ahead and nothing alerts', () => {
     const u = updateTrip(
