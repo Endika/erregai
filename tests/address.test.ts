@@ -45,6 +45,7 @@ describe('readableAddress', () => {
     ['AUTOVIA ÑÑ-IV', 'Autovia Ññ-IV'],
     ['CALLE MAYOR SN', 'Calle Mayor SN'],
     ['CALLE MAYOR PK 4', 'Calle Mayor PK 4'],
+    ['CALLE MAYOR PK', 'Calle Mayor PK'],
     ['CL 1 CR 2 AV 3 CM 4 PZ 5 PS 6', 'Cl 1 Cr 2 Av 3 Cm 4 Pz 5 Ps 6'],
     ['CALLE 5 Y 7', 'Calle 5 y 7'],
     ['CALLE 5 E 7', 'Calle 5 e 7'],

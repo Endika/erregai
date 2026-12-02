@@ -14,8 +14,10 @@ function hasIntlData(ctor: { supportedLocalesOf(tag: string): string[] }, locale
 function numberFormat(locale: Locale, opts: Intl.NumberFormatOptions) {
   const id = `${locale}|${JSON.stringify(opts)}`
   let f = numberFormats.get(id)
+  // Stryker disable next-line ConditionalExpression: the map only memoises the formatter, the output is the same
   if (!f) {
     f = new Intl.NumberFormat([intlLocale(locale), FALLBACK], opts)
+    // Stryker disable next-line CallExpression: the map only memoises the formatter, the output is the same
     numberFormats.set(id, f)
   }
   return f

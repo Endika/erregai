@@ -1,4 +1,6 @@
+import { haversineKm } from '../src/core/geo'
 import {
+  withinRadius,
   priceOf,
   bandFor,
   bandThresholds,
@@ -157,6 +159,16 @@ describe('centsFromAverage', () => {
   it('stays silent when the reference has fewer than three prices', () => {
     expect(centsFromAverage(1.4, ref(1.5, 2))).toBeUndefined()
     expect(centsFromAverage(1.4, undefined)).toBeUndefined()
+  })
+})
+
+describe('withinRadius', () => {
+  it('keeps a station exactly at the radius and drops one just beyond', () => {
+    const edge = mk('edge', 0.1, 1)
+    const origin = { lat: 0, lon: 0 }
+    const km = haversineKm(origin, edge.pos)
+    expect(withinRadius([edge], origin, km)).toHaveLength(1)
+    expect(withinRadius([edge], origin, km - 0.001)).toHaveLength(0)
   })
 })
 
