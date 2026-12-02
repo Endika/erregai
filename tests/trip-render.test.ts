@@ -9,7 +9,7 @@ import type { Station } from '../src/core/station'
 import { RADARS, RADARS_DATASET_DATE } from '../src/core/radars.data'
 import { setLocale, t } from '../src/i18n'
 import { formatDate } from '../src/i18n/format'
-import { fuelKey, radarKey } from '../src/ui/alert-slot'
+import { fuelKey, radarKey } from '../src/ui/alert-slot-logic'
 import { bandFor, radiusReference } from '../src/core/pricing'
 import { renderList } from '../src/ui/list'
 

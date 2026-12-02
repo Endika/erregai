@@ -30,15 +30,15 @@ import { provinceFor } from '../core/provinces'
 import { t } from '../i18n'
 import { formatDate, formatKm, formatPrice, priceWithBand } from '../i18n/format'
 import { renderFuelControl } from './sortBar'
+import { renderSlotArea } from './alert-slot'
 import {
   cheapestLabel,
   composeSlot,
   fuelKey,
   radarKey,
-  renderSlotArea,
   slotId,
   type SlotAlert,
-} from './alert-slot'
+} from './alert-slot-logic'
 import { radarAlertLabel, renderRadarList } from './radar-list'
 import type { MapView } from './map'
 import type { Store } from '../app/store'
