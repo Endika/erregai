@@ -1,14 +1,14 @@
-import { glyphSvg, type Glyph } from './map-icons'
+import type { Glyph } from './map-icons'
+import { legendToggleIcon, pinDiscHtml } from './map-logic'
 import { t } from '../i18n'
 
 const PIN_PX = 22
-const RING = '0 1px 3px rgba(0, 0, 0, 0.35)'
 
 // The same disc the map draws, coloured from the same token, so the key can
 // never drift from the pins it explains. Constant markup only.
 function pin(glyph: Glyph, fill: string, ink: string, ring: string): string {
-  const style = `background:${fill};color:${ink};box-shadow:0 0 0 2px ${ring}, ${RING}`
-  return `<span class="map-legend__pin"><span class="map-pin__disc" style="${style}">${glyphSvg(glyph, Math.round(PIN_PX * 0.6))}</span></span>`
+  const disc = pinDiscHtml(glyph, PIN_PX, { fill, glyphColor: ink, ring, ringWidth: 2 })
+  return `<span class="map-legend__pin">${disc}</span>`
 }
 
 const bandPin = (kind: string): string =>
@@ -33,17 +33,7 @@ const ROWS: readonly { key: string; swatch: string }[] = [
   },
 ]
 
-// A key in miniature: the three band colours, each against a line of text.
-const TOGGLE_ICON =
-  '<svg class="map-legend__icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">' +
-  ['cheap', 'mid', 'expensive']
-    .map(
-      (kind, i) =>
-        `<circle cx="5" cy="${6 + i * 6}" r="2.75" style="fill:var(--map-marker-${kind})"/>` +
-        `<path d="M10.5 ${6 + i * 6}H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
-    )
-    .join('') +
-  '</svg>'
+const TOGGLE_ICON = legendToggleIcon()
 
 let legendCount = 0
 

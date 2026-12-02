@@ -4,29 +4,29 @@ import type { Station } from '../core/station'
 import type { FuelId } from '../core/fuels'
 import type { LatLon } from '../core/geo'
 import type { Radar } from '../core/radars'
-import { serviceAreaStatus, type ServiceArea } from '../core/services'
-import {
-  priceOf,
-  priceReference,
-  stationBand,
-  type PriceBand,
-  type PriceReference,
-} from '../core/pricing'
+import type { ServiceArea } from '../core/services'
+import { priceReference, type PriceReference } from '../core/pricing'
 import { glyphSvg, serviceGlyph, type Glyph } from './map-icons'
 import { aheadOffset } from './map-ahead'
-import { radiusBounds } from './map-frame'
 import { relabelMapLegend, renderMapLegend } from './map-legend'
+import {
+  canResizeMap,
+  markerColor,
+  pinDiscHtml,
+  pinIconBox,
+  radarPaneZIndex,
+  radiusFit,
+  servicePopupModel,
+  stationPin,
+  type MarkerKind,
+  type PinLook,
+} from './map-logic'
 import { t } from '../i18n'
-import { formatPrice } from '../i18n/format'
-
-type MarkerKind = PriceBand | 'unknown' | 'user' | 'radar' | 'services'
 
 const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
 const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 const INITIAL_ZOOM = 12
-const FALLBACK_MARKER_COLOR = '#666666'
-const SELECTED_STROKE = '#111111'
 const MARKER_KINDS: readonly MarkerKind[] = [
   'cheap',
   'mid',
@@ -36,12 +36,8 @@ const MARKER_KINDS: readonly MarkerKind[] = [
   'radar',
   'services',
 ]
-const PIN_SIZE = 26
-const PIN_SIZE_SELECTED = 34
 const PIN_RADAR_SIZE = 24
 const PIN_SERVICE_SIZE = 24
-// Room for the edge pins' discs, so a station right on the radius is not cut.
-const FIT_PADDING_PX = 16
 // Every layer is an L.Marker, and markers in one pane stack by latitude, so
 // each layer gets a pane of its own. On the Map tab radars sit under the
 // stations (600): along the A-8 a run of cameras otherwise buried the very
@@ -50,8 +46,6 @@ const FIT_PADDING_PX = 16
 // popups (700).
 const PANE_SERVICES = 'erregai-services'
 const PANE_RADARS = 'erregai-radars'
-const RADARS_UNDER_Z = '590'
-const RADARS_ON_TOP_Z = '620'
 // "You are here" outranks everything: it used to win by being the last vector
 // layer added, which the station pins no longer are.
 const PANE_USER = 'erregai-user'
@@ -60,62 +54,44 @@ function readMarkerColors(): Record<MarkerKind, string> {
   const style = getComputedStyle(document.documentElement)
   const colors = {} as Record<MarkerKind, string>
   for (const kind of MARKER_KINDS) {
-    colors[kind] = style.getPropertyValue(`--map-marker-${kind}`).trim() || FALLBACK_MARKER_COLOR
+    colors[kind] = markerColor(style.getPropertyValue(`--map-marker-${kind}`))
   }
   return colors
 }
 
-// A round pin carrying a glyph, anchored on its centre so it sits exactly where
-// the old circleMarker did. Colour still carries the meaning (price band, radar
-// violet, services teal); the glyph only says *what kind of thing* this is.
-function glyphIcon(
-  glyph: Glyph,
-  size: number,
-  look: { fill: string; glyphColor: string; ring: string; ringWidth: number },
-): L.DivIcon {
-  const shadow = `0 0 0 ${look.ringWidth}px ${look.ring}, 0 1px 3px rgba(0, 0, 0, 0.35)`
+function glyphIcon(glyph: Glyph, size: number, look: PinLook): L.DivIcon {
   return L.divIcon({
     className: 'map-pin',
-    html: `<span class="map-pin__disc" style="background:${look.fill};color:${look.glyphColor};box-shadow:${shadow}">${glyphSvg(glyph, Math.round(size * 0.6))}</span>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2],
-    tooltipAnchor: [0, -size / 2],
+    html: pinDiscHtml(glyph, size, look),
+    ...pinIconBox(size),
   })
 }
 
 // Built as a real element rather than an HTML string: area names come from OSM,
 // which anyone can edit, and must never be interpreted as markup.
 function servicePopup(area: ServiceArea, now: Date): HTMLElement {
+  const model = servicePopupModel(area, now)
   const wrapper = document.createElement('div')
   wrapper.className = 'service-popup'
 
   const title = document.createElement('strong')
-  title.textContent = area.name ?? t('services.unnamed')
+  title.textContent = model.title
   wrapper.appendChild(title)
 
-  if (area.services.length > 0) {
+  if (model.services !== undefined) {
     const list = document.createElement('p')
     list.className = 'service-popup__services'
-    list.textContent = area.services.map((kind) => t(`services.kind.${kind}`)).join(' · ')
+    list.textContent = model.services
     wrapper.appendChild(list)
   }
 
-  // No hours tagged means no claim: neither "open" nor "closed" is shown.
-  const status = serviceAreaStatus(area, now)
-  if (status !== 'unknown' && area.hours) {
+  if (model.hours) {
     const line = document.createElement('p')
     line.className = 'service-popup__hours'
     const badge = document.createElement('span')
-    badge.dataset.schedule = status
-    badge.textContent = t(
-      status === 'open'
-        ? 'schedule.open'
-        : status === 'closed'
-          ? 'schedule.closed'
-          : 'schedule.closingSoon',
-    )
-    line.append(badge, ` ${area.hours}`)
+    badge.dataset.schedule = model.hours.status
+    badge.textContent = model.hours.label
+    line.append(badge, ` ${model.hours.text}`)
     wrapper.appendChild(line)
   }
   return wrapper
@@ -174,22 +150,19 @@ export class MapView {
     const reference = opts.reference ?? priceReference(stations, fuel)
 
     for (const station of stations) {
-      const price = priceOf(station, fuel)
-      const kind: MarkerKind = stationBand(station, fuel, reference) ?? 'unknown'
       const selected = station.id === opts.selectedId
-      const size = selected ? PIN_SIZE_SELECTED : PIN_SIZE
+      const pin = stationPin(station, fuel, reference, selected)
       const marker = L.marker([station.pos.lat, station.pos.lon], {
-        icon: glyphIcon('fuel', size, {
-          fill: colors[kind],
+        icon: glyphIcon('fuel', pin.size, {
+          fill: colors[pin.kind],
           glyphColor: '#ffffff',
-          ring: selected ? SELECTED_STROKE : '#ffffff',
-          ringWidth: selected ? 3 : 2,
+          ring: pin.ring,
+          ringWidth: pin.ringWidth,
         }),
-        zIndexOffset: selected ? 1000 : 0,
+        zIndexOffset: pin.zIndexOffset,
         keyboard: false,
       })
-      const priceLabel = price !== undefined ? formatPrice(price) : '—'
-      marker.bindTooltip(`${station.brand} · ${priceLabel}`)
+      marker.bindTooltip(pin.tooltip)
       marker.on('click', () => onSelect(station))
       this.markers.addLayer(marker)
       if (selected) marker.openTooltip()
@@ -263,18 +236,12 @@ export class MapView {
   raiseRadars(on: boolean): void {
     this.radarsOnTop = on
     const pane = this.map?.getPane(PANE_RADARS)
-    if (pane) pane.style.zIndex = on ? RADARS_ON_TOP_Z : RADARS_UNDER_Z
+    if (pane) pane.style.zIndex = radarPaneZIndex(on)
   }
 
   fitRadius(pos: LatLon, radiusKm: number): void {
-    const { south, west, north, east } = radiusBounds(pos, radiusKm)
-    this.map?.fitBounds(
-      [
-        [south, west],
-        [north, east],
-      ],
-      { padding: [FIT_PADDING_PX, FIT_PADDING_PX], animate: false },
-    )
+    const { corners, padding } = radiusFit(pos, radiusKm)
+    this.map?.fitBounds(corners, { padding, animate: false })
   }
 
   private showRadius(map: L.Map, pos: LatLon, radiusKm: number): void {
@@ -368,7 +335,7 @@ export class MapView {
     L.control.zoom({ position: 'bottomright' }).addTo(map)
     L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: 19 }).addTo(map)
     map.createPane(PANE_SERVICES).style.zIndex = '610'
-    map.createPane(PANE_RADARS).style.zIndex = this.radarsOnTop ? RADARS_ON_TOP_Z : RADARS_UNDER_Z
+    map.createPane(PANE_RADARS).style.zIndex = radarPaneZIndex(this.radarsOnTop)
     map.createPane(PANE_USER).style.zIndex = '630'
     this.markers = L.layerGroup().addTo(map)
     this.radarMarkers = L.layerGroup().addTo(map)
@@ -403,7 +370,7 @@ export class MapView {
     if (typeof ResizeObserver === 'undefined') return
     this.resizeObserver = new ResizeObserver(() => {
       const el = this.container
-      if (el.isConnected && el.clientWidth > 0 && el.clientHeight > 0) this.map?.invalidateSize()
+      if (canResizeMap(el.isConnected, el.clientWidth, el.clientHeight)) this.map?.invalidateSize()
     })
     this.resizeObserver.observe(this.container)
   }
