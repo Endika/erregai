@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.5](https://github.com/Endika/erregai/compare/v1.32.4...v1.32.5) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** bump terser to 5.51.4 for CVE-2026-140012 ([5f93cf9](https://github.com/Endika/erregai/commit/5f93cf981acabd99a8a52fbd507d8f2b80e36782))
+
 ## [1.32.4](https://github.com/Endika/erregai/compare/v1.32.3...v1.32.4) (2026-12-01)
 
 
