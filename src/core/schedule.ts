@@ -12,7 +12,7 @@ export interface DayRange {
   to: number
 }
 
-const DAY_LETTERS = 'LMXJVSD'
+const DAY_LETTERS = [...'LMXJVSD']
 const DAY = 1440
 const WEEK = 7 * DAY
 const CLOSING_SOON_MIN = 60
@@ -21,22 +21,25 @@ const SEGMENT =
   /^\s*([LMXJVSD](?:\s*-\s*[LMXJVSD])?(?:\s*,\s*[LMXJVSD](?:\s*-\s*[LMXJVSD])?)*)\s*:\s*(.+)$/i
 const HH_MM = /^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/
 
-function dayIndex(letter: string): number {
-  return DAY_LETTERS.indexOf(letter.toUpperCase())
-}
-
-// `L-V` -> [0,1,2,3,4]. Wraps, so `S-L` is Saturday, Sunday, Monday.
-function expandDays(spec: string): number[] | undefined {
+// `L-V` -> [0,1,2,3,4]. Wraps, so `S-L` is Saturday, Sunday, Monday. A lone
+// `ignored` name adds no day: OSM's `PH` is public holidays, and with no
+// holiday calendar they contribute nothing rather than being guessed at.
+function expandDays(
+  spec: string,
+  names: readonly string[],
+  ignored?: string,
+): number[] | undefined {
   const days = new Set<number>()
   for (const token of spec.split(',')) {
-    const [rawStart, rawEnd] = token.split('-').map((s) => s.trim())
-    const start = dayIndex(rawStart)
+    const [rawStart, rawEnd] = token.split('-').map((s) => s.trim().toUpperCase())
+    if (rawStart === ignored && rawEnd === undefined) continue
+    const start = names.indexOf(rawStart)
     if (start < 0) return undefined
     if (rawEnd === undefined) {
       days.add(start)
       continue
     }
-    const end = dayIndex(rawEnd)
+    const end = names.indexOf(rawEnd)
     if (end < 0) return undefined
     for (let i = 0; i <= (end - start + 7) % 7; i++) days.add((start + i) % 7)
   }
@@ -46,13 +49,14 @@ function expandDays(spec: string): number[] | undefined {
 function minutes(hours: string, mins: string): number | undefined {
   const h = Number(hours)
   const m = Number(mins)
-  if (h > 24 || m > 59) return undefined
+  if (m > 59) return undefined
   const total = h * 60 + m
   return total <= DAY ? total : undefined
 }
 
 function parseTimes(spec: string): { from: number; to: number }[] | undefined {
   const out: { from: number; to: number }[] = []
+  // Stryker disable next-line Regex: each part is trimmed, so the whitespace around "y" can be matched loosely
   for (const raw of spec.split(/\s+y\s+/i)) {
     const part = raw.trim()
     if (/^24H$/i.test(part)) {
@@ -66,20 +70,19 @@ function parseTimes(spec: string): { from: number; to: number }[] | undefined {
     if (from === undefined || to === undefined) return undefined
     out.push({ from, to })
   }
-  return out.length > 0 ? out : undefined
+  return out
 }
 
 // Returns undefined when *any* segment fails to parse. Deliberately all-or-
 // nothing: a half-understood schedule would let us claim "closed" on a station
 // that is open, and being silent is always better than being confidently wrong.
 export function parseSchedule(raw: string): DayRange[] | undefined {
-  if (!raw.trim()) return undefined
   const ranges: DayRange[] = []
   for (const segment of raw.split(';')) {
     if (!segment.trim()) continue
     const m = SEGMENT.exec(segment)
     if (!m) return undefined
-    const days = expandDays(m[1])
+    const days = expandDays(m[1], DAY_LETTERS)
     const times = parseTimes(m[2])
     if (!days || !times) return undefined
     for (const { from, to } of times) ranges.push({ days, from, to })
@@ -92,26 +95,6 @@ const OSM_SEGMENT =
   /^\s*(?:([A-Za-z]{2}(?:\s*-\s*[A-Za-z]{2})?(?:\s*,\s*[A-Za-z]{2}(?:\s*-\s*[A-Za-z]{2})?)*)\s+)?(.+?)\s*$/
 const OSM_RANGE = /^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/
 
-// `PH` is public holidays. We have no holiday calendar, so days that only apply
-// on holidays contribute nothing rather than being guessed at either way.
-function expandOsmDays(spec: string): number[] | undefined {
-  const days = new Set<number>()
-  for (const token of spec.split(',')) {
-    const [rawStart, rawEnd] = token.split('-').map((s) => s.trim().toUpperCase())
-    if (rawStart === 'PH' && rawEnd === undefined) continue
-    const start = OSM_DAYS.indexOf(rawStart)
-    if (start < 0) return undefined
-    if (rawEnd === undefined) {
-      days.add(start)
-      continue
-    }
-    const end = OSM_DAYS.indexOf(rawEnd)
-    if (end < 0) return undefined
-    for (let i = 0; i <= (end - start + 7) % 7; i++) days.add((start + i) % 7)
-  }
-  return [...days].sort((a, b) => a - b)
-}
-
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
 
 // The subset of the OSM opening_hours grammar that Spanish service areas
@@ -121,7 +104,6 @@ const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
 // would have us claim a restaurant is open in August when it is shut.
 export function parseOsmHours(raw: string): DayRange[] | undefined {
   const text = raw.trim()
-  if (!text) return undefined
   if (/^24\/7$/i.test(text)) return [{ days: EVERY_DAY, from: 0, to: DAY }]
 
   const ranges: DayRange[] = []
@@ -129,9 +111,9 @@ export function parseOsmHours(raw: string): DayRange[] | undefined {
     if (!segment.trim()) continue
     const m = OSM_SEGMENT.exec(segment)
     if (!m) return undefined
-    const days = m[1] === undefined ? EVERY_DAY : expandOsmDays(m[1])
+    const days = m[1] === undefined ? EVERY_DAY : expandDays(m[1], OSM_DAYS, 'PH')
     if (!days) return undefined
-    const times = m[2].trim()
+    const times = m[2]
     // "Sa-Su off" states a closure; with an open-intervals model that is simply
     // an absence, so the segment is dropped rather than rejected.
     if (/^off$/i.test(times)) continue
@@ -163,11 +145,9 @@ function weekIntervals(ranges: readonly DayRange[]): Interval[] {
     for (const day of range.days) {
       const start = day * DAY + range.from
       const end = start + span
-      if (end <= WEEK) raw.push({ start, end })
-      else {
-        raw.push({ start, end: WEEK })
-        raw.push({ start: 0, end: end - WEEK })
-      }
+      raw.push({ start, end: Math.min(end, WEEK) })
+      // Stryker disable next-line EqualityOperator: at exactly WEEK the second part is a zero-length interval that changes nothing
+      if (end > WEEK) raw.push({ start: 0, end: end - WEEK })
     }
   }
   raw.sort((a, b) => a.start - b.start)
@@ -194,12 +174,11 @@ function isSingleDayAllDay(ranges: readonly DayRange[]): boolean {
 }
 
 export function scheduleStatus(ranges: readonly DayRange[] | undefined, at: Date): ScheduleStatus {
-  if (!ranges || ranges.length === 0) return 'unknown'
+  if (!ranges) return 'unknown'
   if (isSingleDayAllDay(ranges)) return 'unknown'
 
   const intervals = weekIntervals(ranges)
   if (intervals.length === 0) return 'unknown'
-  if (intervals.length === 1 && intervals[0].start === 0 && intervals[0].end === WEEK) return 'open'
 
   const now = weekMinute(at)
   const active = intervals.find((i) => now >= i.start && now < i.end)
