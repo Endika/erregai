@@ -34,7 +34,7 @@ describe('api', () => {
     const fetchFn = vi.fn(fakeFetch({ Fecha: '14/07/2026', ListaEESSPrecio: [] }))
     await fetchProvince('28', fetchFn)
     expect(fetchFn).toHaveBeenCalledWith(
-      'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/28',
+      'https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/28',
     )
   })
   it('names the status and the province on an http error, even with a well-formed body', async () => {

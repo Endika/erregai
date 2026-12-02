@@ -35,7 +35,7 @@ export default defineConfig({
           {
             // Official Ministerio province-prices API: prefer a fresh network
             // response, but fall back to the last cached one when offline.
-            urlPattern: /^https:\/\/sedeaplicaciones\.minetur\.gob\.es\/.*/,
+            urlPattern: /^https:\/\/energia\.serviciosmin\.gob\.es\/.*/,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'erregai-api-cache',
