@@ -25,6 +25,7 @@ export interface ServiceAreaHit {
 // Only 140 of the 998 areas publish opening hours, so `unknown` is the normal
 // answer here, not an error path — the popup must read well without it.
 export function serviceAreaStatus(area: ServiceArea, at: Date): ScheduleStatus {
+  // Stryker disable next-line StringLiteral: text that parses to nothing is the same as no text
   return scheduleStatus(parseOsmHours(area.hours ?? ''), at)
 }
 

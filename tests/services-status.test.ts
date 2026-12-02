@@ -1,3 +1,4 @@
+import { haversineKm } from '../src/core/geo'
 import { serviceAreaStatus, nearbyServiceAreas, type ServiceArea } from '../src/core/services'
 
 const area = (hours?: string): ServiceArea => ({
@@ -38,6 +39,12 @@ describe('nearbyServiceAreas caps and ordering', () => {
   it('orders by distance and honours the limit', () => {
     const hits = nearbyServiceAreas({ lat: 41.0, lon: -1.0 }, areas, 50, 2)
     expect(hits.map((h) => h.area.id)).toEqual(['a', 'c'])
+  })
+
+  it('keeps an area exactly at the radius', () => {
+    const origin = { lat: 41.0, lon: -1.0 }
+    const radiusKm = haversineKm(origin, { lat: 41.1, lon: -1.0 })
+    expect(nearbyServiceAreas(origin, [areas[1]], radiusKm, 10)).toHaveLength(1)
   })
 
   it('returns nothing when everything is out of range', () => {

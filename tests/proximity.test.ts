@@ -27,4 +27,16 @@ describe('nextProximityAlerts', () => {
     const res = nextProximityAlerts(new Set(), [item('x', 2.0)], 0.8)
     expect(res.newlyAlerted).toHaveLength(0)
   })
+
+  it('keeps the id while the item is inside the hysteresis band, up to its edge', () => {
+    for (const km of [0.9, 1.0]) {
+      const res = nextProximityAlerts(new Set(['x']), [item('x', km)], 0.8, 0.2)
+      expect(res.alertedIds.has('x')).toBe(true)
+    }
+  })
+
+  it('alerts an item exactly at the alert distance', () => {
+    const res = nextProximityAlerts(new Set(), [item('x', 0.8)], 0.8)
+    expect(res.newlyAlerted).toHaveLength(1)
+  })
 })
