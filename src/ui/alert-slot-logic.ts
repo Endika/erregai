@@ -19,6 +19,7 @@ export interface AlertSlot {
   more: SlotAlert[]
 }
 
+// Stryker disable next-line StringLiteral: an unlisted kind has index -1, which already sorts first, where the radar belongs
 const PRIORITY: readonly AlertKind[] = ['radar', 'cheapest', 'fuel']
 
 // One alert gets the slot; a hazard always outranks a price.

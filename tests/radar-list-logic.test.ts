@@ -85,6 +85,14 @@ describe('viaParts', () => {
     expect(dir('decreciente')).toBe('sentido decreciente')
   })
 
+  it('names the direction along the PK in the reader language too', () => {
+    setLocale('eu')
+    const dir = (d: string) => viaParts(radarAt(0, 0, { pk: 3.97, dir: d })).pk?.dir
+    expect(dir('creciente')).toBe(t('radar.dir.creciente'))
+    expect(dir('decreciente')).toBe(t('radar.dir.decreciente'))
+    expect(t('radar.dir.creciente')).not.toBe(t('radar.dir.to').replace('{place}', 'creciente'))
+  })
+
   it('writes the PK with at most one decimal and no thousands separator', () => {
     expect(viaParts(radarAt(0, 0, { pk: 1106.18 })).pk?.text).toBe('PK 1106,2')
     setLocale('en')
