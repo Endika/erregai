@@ -13,8 +13,8 @@ export interface Station {
   prices: Partial<Record<FuelId, number>>
 }
 
-export function parseSpanishNumber(s: string): number | undefined {
-  if (!s || !s.trim()) return undefined
+export function parseSpanishNumber(s: string | undefined): number | undefined {
+  if (!s) return undefined
   const n = parseFloat(s.replace(',', '.'))
   return Number.isFinite(n) ? n : undefined
 }
@@ -22,7 +22,7 @@ export function parseSpanishNumber(s: string): number | undefined {
 export function normalizeStation(raw: RawStation): Station {
   const prices: Partial<Record<FuelId, number>> = {}
   for (const f of FUELS) {
-    const v = parseSpanishNumber(raw[f.apiKey] ?? '')
+    const v = parseSpanishNumber(raw[f.apiKey])
     if (v !== undefined) prices[f.id] = v
   }
   return {
@@ -30,8 +30,8 @@ export function normalizeStation(raw: RawStation): Station {
     brand: raw['Rótulo'] ?? '',
     name: raw['Rótulo'] ?? '',
     pos: {
-      lat: parseSpanishNumber(raw['Latitud'] ?? '') ?? NaN,
-      lon: parseSpanishNumber(raw['Longitud (WGS84)'] ?? '') ?? NaN,
+      lat: parseSpanishNumber(raw['Latitud']) ?? NaN,
+      lon: parseSpanishNumber(raw['Longitud (WGS84)']) ?? NaN,
     },
     address: raw['Dirección'] ?? '',
     town: raw['Municipio'] ?? raw['Localidad'] ?? '',
