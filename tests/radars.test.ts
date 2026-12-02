@@ -1,3 +1,4 @@
+import { haversineKm } from '../src/core/geo'
 import { radarsAhead, nearbyRadars, nextRadarAlerts, type Radar } from '../src/core/radars'
 
 const r = (id: string, lat: number, lon: number): Radar => ({
@@ -17,6 +18,12 @@ describe('radarsAhead', () => {
     const hits = radarsAhead(pos, undefined, [far, near], { radiusKm: 10, corridorDeg: 45 })
     expect(hits.map((h) => h.radar.id)).toEqual(['n'])
     expect(hits[0].distanceKm).toBeGreaterThan(0)
+  })
+
+  it('keeps a radar exactly at the radius', () => {
+    const edge = r('edge', 40.05, -3.0)
+    const radiusKm = haversineKm(pos, { lat: edge.lat, lon: edge.lon })
+    expect(radarsAhead(pos, undefined, [edge], { radiusKm, corridorDeg: 45 })).toHaveLength(1)
   })
 
   it('with a heading, drops radars behind and keeps those ahead in the cone', () => {
