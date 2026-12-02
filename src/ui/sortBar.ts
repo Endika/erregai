@@ -1,6 +1,6 @@
 import { t } from '../i18n'
 import type { SortKey } from '../core/pricing'
-import { COMMON_FUELS, FUELS, type FuelId } from '../core/fuels'
+import { COMMON_FUELS, otherFuels, type FuelId } from '../core/fuels'
 
 const SORT_KEYS: readonly SortKey[] = ['price', 'distance']
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -48,10 +48,9 @@ export function renderFuelControl(fuel: FuelControl): HTMLElement {
   const select = document.createElement('select')
   select.id = id
   select.className = 'sort-bar__fuel-select'
-  const others = FUELS.map((f) => f.id).filter((f) => !COMMON_FUELS.includes(f))
   select.append(
     fuelGroup(t('fuel.group.common'), COMMON_FUELS),
-    fuelGroup(t('fuel.group.other'), others),
+    fuelGroup(t('fuel.group.other'), otherFuels()),
   )
   select.value = fuel.current
   select.addEventListener('change', () => fuel.onChange(select.value as FuelId))

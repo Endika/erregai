@@ -1,5 +1,6 @@
 import type { PaneView } from '../app/pane-view'
 import { t } from '../i18n'
+import { paneLabel } from './pane-switch-logic'
 
 const VIEWS: readonly PaneView[] = ['stations', 'radars']
 
@@ -34,10 +35,7 @@ export function renderPaneSwitch(
     })
     const text = document.createElement('span')
     text.className = 'pane-switch__text'
-    text.textContent =
-      view === 'stations'
-        ? t('nav.stations')
-        : t('pane.radars').replace('{count}', String(radarCount))
+    text.textContent = paneLabel(view, radarCount)
     option.append(input, text)
     group.appendChild(option)
   }

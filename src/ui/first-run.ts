@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { COMMON_FUELS, FUELS, type FuelId } from '../core/fuels'
+import { COMMON_FUELS, otherFuels, otherFuelValue, type FuelId } from '../core/fuels'
 import { renderPlaceSearch, type PlaceSearchOptions } from './place-search'
 import { selectChevron } from './sortBar'
 
@@ -95,14 +95,13 @@ function renderFuelChoice(current: FuelId, onFuel: (fuel: FuelId) => void): HTML
   placeholder.disabled = true
   placeholder.textContent = t('firstRun.fuelOther')
   select.appendChild(placeholder)
-  for (const { id } of FUELS) {
-    if (COMMON_FUELS.includes(id)) continue
+  for (const id of otherFuels()) {
     const option = document.createElement('option')
     option.value = id
     option.textContent = t(`fuel.${id}`)
     select.appendChild(option)
   }
-  select.value = COMMON_FUELS.includes(current) ? '' : current
+  select.value = otherFuelValue(current)
   other.append(otherLabel, select, selectChevron())
 
   for (const radio of radios) {
