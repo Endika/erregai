@@ -165,13 +165,17 @@ export const en: Record<string, string> = {
   'error.location.unavailableHint': "Check that your device's location is on, then try again.",
   'error.load.title': "Couldn't load prices",
   'error.load.offline': "You're offline; try again when you have a connection.",
-  'error.load.server': "The price service isn't responding; try again in a few minutes.",
+  'error.load.server': "The Ministry's service isn't responding; try again in a few minutes.",
+  'error.load.network': "Couldn't download prices; check your connection and try again.",
   'status.cached.offline': 'Prices from {age} · offline',
   'status.cached.failed': "Prices from {age} · couldn't update",
+  'status.cached.serviceDown': "Prices from {age} · the Ministry's service isn't responding",
   'age.minute': '{n} min ago',
   'age.hour': '{n} h ago',
   'age.day': '{n} days ago',
   'error.refreshFailed': 'Could not refresh; showing the last saved data',
+  'error.refreshServiceDown':
+    "The Ministry's service isn't responding; showing the last saved data",
   'error.storage': "This device's storage is unavailable; data will not be kept for offline use",
 
   'place.search.label': 'Search for a town',

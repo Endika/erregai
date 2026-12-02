@@ -25,7 +25,14 @@ describe('viewNotice', () => {
     expect(viewNotice({ ...base, nearby: 3, error: 'boom' })).toBeUndefined()
   })
   it('a failed load with nothing to show is a load failure, never "try a larger radius"', () => {
-    expect(viewNotice({ ...base, error: 'Failed to fetch' })).toEqual({ kind: 'loadFailed' })
+    expect(viewNotice({ ...base, error: 'Failed to fetch' })).toStrictEqual({
+      kind: 'loadFailed',
+      serviceDown: undefined,
+    })
+    expect(viewNotice({ ...base, error: 'API 503', serviceDown: true })).toStrictEqual({
+      kind: 'loadFailed',
+      serviceDown: true,
+    })
   })
   it('nothing nearby while still loading is loading, not empty', () => {
     expect(viewNotice({ ...base, loading: true })).toEqual({ kind: 'loading' })
@@ -47,13 +54,17 @@ describe('viewNotice', () => {
 })
 
 describe('viewNoticeText', () => {
-  it('keeps technical detail out and tells offline from a failing service', () => {
-    const offline = viewNoticeText({ kind: 'loadFailed' }, true)
-    const server = viewNoticeText({ kind: 'loadFailed' }, false)
-    expect(offline.title).toBe(t('error.load.title'))
-    expect(offline.hint).toBe(t('error.load.offline'))
-    expect(server.hint).toBe(t('error.load.server'))
-    expect(`${offline.title} ${offline.hint}`).not.toMatch(/fetch|Error de red/i)
+  it.each([
+    ['offline, whoever failed', true, true, 'error.load.offline'],
+    ['offline', true, false, 'error.load.offline'],
+    ['the service', false, true, 'error.load.server'],
+    ['the connection', false, false, 'error.load.network'],
+    ['an unknown cause', false, undefined, 'error.load.network'],
+  ])('a failed load blames only what it should: %s', (_n, offline, serviceDown, hint) => {
+    expect(viewNoticeText({ kind: 'loadFailed', serviceDown }, offline)).toStrictEqual({
+      title: t('error.load.title'),
+      hint: t(hint),
+    })
   })
   it('says only that it is loading, and how far it looked when nothing is near', () => {
     expect(viewNoticeText({ kind: 'loading' }, false)).toStrictEqual({ title: t('app.loading') })

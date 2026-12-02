@@ -166,13 +166,17 @@ export const gl: Record<string, string> = {
     'Comproba que a localización do dispositivo está activada e volve tentalo.',
   'error.load.title': 'Non se puideron cargar os prezos',
   'error.load.offline': 'Non hai conexión a internet; volve tentalo cando teñas cobertura.',
-  'error.load.server': 'O servizo de prezos non responde; volve tentalo dentro duns minutos.',
+  'error.load.server': 'O servizo do Ministerio non responde; volve tentalo dentro duns minutos.',
+  'error.load.network': 'Non se puideron descargar os prezos; comproba a conexión e volve tentalo.',
   'status.cached.offline': 'Prezos de {age} · sen conexión',
   'status.cached.failed': 'Prezos de {age} · non se puideron actualizar',
+  'status.cached.serviceDown': 'Prezos de {age} · o servizo do Ministerio non responde',
   'age.minute': 'hai {n} min',
   'age.hour': 'hai {n} h',
   'age.day': 'hai {n} días',
   'error.refreshFailed': 'Non se puido actualizar; móstranse os últimos datos gardados',
+  'error.refreshServiceDown':
+    'O servizo do Ministerio non responde; móstranse os últimos datos gardados',
   'error.storage':
     'O almacenamento do dispositivo non está dispoñible; os datos non se gardarán para usalos sen conexión',
 

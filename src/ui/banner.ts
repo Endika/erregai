@@ -31,7 +31,9 @@ export function statusBanner(state: AppState, ctx: BannerContext): Banner | unde
     }
     if (state.error) {
       return {
-        text: joinNotice(viewNoticeText({ kind: 'loadFailed' }, !ctx.online)),
+        text: joinNotice(
+          viewNoticeText({ kind: 'loadFailed', serviceDown: state.serviceDown }, !ctx.online),
+        ),
         tone: 'error',
       }
     }
@@ -45,7 +47,13 @@ export function statusBanner(state: AppState, ctx: BannerContext): Banner | unde
 }
 
 function cachedNotice(state: AppState, ctx: BannerContext): string {
-  if (state.dataStoredAt === undefined) return t('error.refreshFailed')
-  const key = ctx.online ? 'status.cached.failed' : 'status.cached.offline'
+  const serviceDown = ctx.online && state.serviceDown
+  if (state.dataStoredAt === undefined)
+    return t(serviceDown ? 'error.refreshServiceDown' : 'error.refreshFailed')
+  const key = !ctx.online
+    ? 'status.cached.offline'
+    : serviceDown
+      ? 'status.cached.serviceDown'
+      : 'status.cached.failed'
   return t(key).replace('{age}', formatAge(ctx.now - state.dataStoredAt))
 }
