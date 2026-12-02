@@ -318,3 +318,41 @@ describe('store cache handling', () => {
     expect(store.state.storageFailed).toBe(true)
   })
 })
+
+describe('store batch feedback', () => {
+  it('keeps the refresh error of one province when a later one loads fine', async () => {
+    const kv = memKv()
+    await kv.put({ id: '28', fecha: 'old', stations: [stn('c')], storedAt: 0 })
+    const fetchFn = async (id: string) => {
+      if (id === '28') throw new Error('offline')
+      return { fecha: 'x', stations: [stn(`p${id}`)] }
+    }
+    const store = new Store({ fetchProvince: fetchFn, kv, now: () => 7 * 60 * 60 * 1000 })
+    await store.ensureAround(MADRID, 1)
+    expect(store.state.refreshError).toBe('offline')
+    expect(store.state.error).toBeUndefined()
+  })
+  it('marks a province as loading while it is fetched and says so when it is done', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const store = new Store({
+      fetchProvince: async () => {
+        await gate
+        return { fecha: 'x', stations: [stn('1')] }
+      },
+      kv: memKv(),
+      now: () => 1000,
+    })
+    const seen: boolean[] = []
+    store.subscribe(() => seen.push(store.state.loading))
+    const loading = store.loadFor(MADRID)
+    await vi.waitFor(() => expect(seen).toEqual([true]))
+    expect(store.state.loading).toBe(true)
+    release()
+    await loading
+    expect(seen).toEqual([true, false, false])
+    expect(store.state.loading).toBe(false)
+  })
+})

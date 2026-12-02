@@ -68,6 +68,7 @@ describe('readableAddress', () => {
   it('leaves words the source already cased alone', () => {
     expect(readableAddress('CARRER Ignasi Buxó i Gou, 11')).toBe('Carrer Ignasi Buxó i Gou, 11')
     expect(readableAddress('N-432 km 314,8')).toBe('N-432 km 314,8')
+    expect(readableAddress('CALLE McDonald, 3')).toBe('Calle McDonald, 3')
   })
 
   it('keeps the spacing the source had', () => {

@@ -27,7 +27,6 @@ export async function fetchProvince(id: string, fetchFn: FetchFn = fetch): Promi
 function isProvincePayload(
   data: unknown,
 ): data is { Fecha: string; ListaEESSPrecio: RawStation[] } {
-  if (typeof data !== 'object' || data === null) return false
-  const { Fecha, ListaEESSPrecio } = data as Record<string, unknown>
+  const { Fecha, ListaEESSPrecio } = (data ?? {}) as Record<string, unknown>
   return typeof Fecha === 'string' && Fecha !== '' && Array.isArray(ListaEESSPrecio)
 }

@@ -69,6 +69,7 @@ export function joinNotice({ title, hint }: NoticeText): string {
 export function needsRefreshOnReconnect(state: AppState, now: number): boolean {
   if (!state.pos || state.loading) return false
   if (state.error || state.refreshError) return true
+  // Stryker disable next-line ConditionalExpression: without a stored time the difference is NaN, never past the TTL
   return state.dataStoredAt !== undefined && now - state.dataStoredAt >= TTL_MS
 }
 

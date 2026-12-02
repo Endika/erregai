@@ -237,6 +237,7 @@ describe('parseOsmHours', () => {
     expect(parseOsmHours(' 24/7 ')![0].days).toEqual([0, 1, 2, 3, 4, 5, 6])
     expect(parseOsmHours('07:00-12:00;')).toHaveLength(1)
     expect(parseOsmHours('07:00-12:00; ')).toHaveLength(1)
+    expect(parseOsmHours('Mo 07:00-12:00; ; Tu 08:00-10:00')).toHaveLength(2)
   })
 
   it('keeps the other segments when one is a closure', () => {
