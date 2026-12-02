@@ -112,6 +112,12 @@ describe('scheduleStatus', () => {
     expect(status(raw, at(WED, 6, 30))).toBe('open')
   })
 
+  it('applies day lists', () => {
+    const raw = 'L,X,V: 09:00-13:00'
+    expect(status(raw, at(WED, 10))).toBe('open')
+    expect(status(raw, at(TUE, 10))).toBe('closed')
+  })
+
   it('applies split ranges joined by "y"', () => {
     const raw = 'L-V: 09:00-13:00 y 15:00-18:00'
     expect(status(raw, at(WED, 14))).toBe('closed')
