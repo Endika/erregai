@@ -4,6 +4,7 @@ import {
   bandThresholds,
   bandForThresholds,
   centsFromAverage,
+  comparePrice,
   priceReference,
   radiusReference,
   sortStations,
@@ -156,5 +157,18 @@ describe('centsFromAverage', () => {
   it('stays silent when the reference has fewer than three prices', () => {
     expect(centsFromAverage(1.4, ref(1.5, 2))).toBeUndefined()
     expect(centsFromAverage(1.4, undefined)).toBeUndefined()
+  })
+})
+
+describe('comparePrice', () => {
+  it.each([
+    [1.2, 1.5, -1],
+    [1.5, 1.2, 1],
+    [1.2, 1.2, 0],
+    [1.2, undefined, -1],
+    [undefined, 1.2, 1],
+    [undefined, undefined, 0],
+  ])('orders %s against %s as %s, a missing price last', (a, b, sign) => {
+    expect(Math.sign(comparePrice(a, b))).toBe(sign)
   })
 })

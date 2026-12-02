@@ -35,8 +35,10 @@ export function normalizeQuery(s: string): string {
 const index = new WeakMap<Place, string>()
 function key(place: Place): string {
   let k = index.get(place)
+  // Stryker disable next-line ConditionalExpression: the cache only saves normalising a name twice
   if (k === undefined) {
     k = normalizeQuery(place.name)
+    // Stryker disable next-line CallExpression: the cache only saves normalising a name twice
     index.set(place, k)
   }
   return k
