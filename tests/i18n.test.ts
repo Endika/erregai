@@ -1,4 +1,5 @@
-import { LOCALE_ORDER, t } from '../src/i18n'
+import { vi } from 'vitest'
+import { LOCALE_ORDER, detectLocale, t } from '../src/i18n'
 import { es } from '../src/i18n/es'
 import { en } from '../src/i18n/en'
 import { ca } from '../src/i18n/ca'
@@ -32,5 +33,22 @@ describe('i18n', () => {
         expect(t(f.i18nKey, locale)).not.toBe(f.i18nKey)
       }
     }
+  })
+})
+
+describe('detectLocale', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    ['eu-ES', 'eu'],
+    ['GL', 'gl'],
+    ['en-US', 'en'],
+    ['fr-FR', 'es'],
+    [undefined, 'es'],
+  ])('reads the browser language %s as %s', (language, expected) => {
+    vi.stubGlobal('navigator', { language })
+    expect(detectLocale()).toBe(expected)
   })
 })

@@ -11,8 +11,8 @@ function hasIntlData(ctor: { supportedLocalesOf(tag: string): string[] }, locale
   return ctor.supportedLocalesOf(intlLocale(locale)).length > 0
 }
 
-function numberFormat(locale: Locale, key: string, opts: Intl.NumberFormatOptions) {
-  const id = `${locale}|${key}`
+function numberFormat(locale: Locale, opts: Intl.NumberFormatOptions) {
+  const id = `${locale}|${JSON.stringify(opts)}`
   let f = numberFormats.get(id)
   if (!f) {
     f = new Intl.NumberFormat([intlLocale(locale), FALLBACK], opts)
@@ -34,20 +34,20 @@ function dateFormat(
 }
 
 export function formatPrice(price: number, locale: Locale = getLocale()): string {
-  return numberFormat(locale, 'price', {
+  return numberFormat(locale, {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   }).format(price)
 }
 
 export function formatKm(km: number, locale: Locale = getLocale()): string {
-  const n = numberFormat(locale, 'km', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const n = numberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   return `${n.format(km)} km`
 }
 
 // A kilometre point is a road label, not a quantity: never "1.106,2".
 export function formatPk(km: number, locale: Locale = getLocale()): string {
-  return numberFormat(locale, 'pk', { maximumFractionDigits: 1, useGrouping: false }).format(km)
+  return numberFormat(locale, { maximumFractionDigits: 1, useGrouping: false }).format(km)
 }
 
 // Ten-metre steps: a distance redrawn on every GPS fix would otherwise flicker
@@ -55,22 +55,20 @@ export function formatPk(km: number, locale: Locale = getLocale()): string {
 export function formatDistance(km: number, locale: Locale = getLocale()): string {
   const m = Math.round(km * 100) * 10
   if (m >= 1000) return formatKm(km, locale)
-  return `${numberFormat(locale, 'm', { maximumFractionDigits: 0 }).format(m)} m`
+  return `${formatNumber(m, locale)} m`
 }
 
 // Whole percent with the locale's own spacing and sign order: "70 %", "% 70".
 export function formatPercent(fraction: number, locale: Locale = getLocale()): string {
-  return numberFormat(locale, 'percent', { style: 'percent', maximumFractionDigits: 0 }).format(
-    fraction,
-  )
+  return numberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(fraction)
 }
 
 export function formatEuros(amount: number, locale: Locale = getLocale()): string {
-  return numberFormat(locale, 'eur', { style: 'currency', currency: 'EUR' }).format(amount)
+  return numberFormat(locale, { style: 'currency', currency: 'EUR' }).format(amount)
 }
 
 export function formatNumber(n: number, locale: Locale = getLocale()): string {
-  return numberFormat(locale, 'plain', {}).format(n)
+  return numberFormat(locale, {}).format(n)
 }
 
 const NUMERIC_DATE: Intl.DateTimeFormatOptions = {
@@ -108,30 +106,29 @@ export function priceWithBand(
     .replace('{band}', t(`band.${band}`, locale).toLocaleLowerCase(intlLocale(locale)))
 }
 
+function signedDelta(cents: number, locale: Locale): string {
+  // Stryker disable next-line EqualityOperator: callers return before zero, so < and <= agree
+  const sign = cents < 0 ? '\u2212' : '+'
+  return `${sign}${formatNumber(Math.abs(cents), locale)}`
+}
+
 // A true minus, not a hyphen, and no signed zero: "on the average" instead.
 export function averageDelta(cents: number, locale: Locale = getLocale()): string {
   if (cents === 0) return t('detail.atAverage', locale)
-  const sign = cents < 0 ? '\u2212' : '+'
-  return t('detail.vsAverage', locale).replace(
-    '{delta}',
-    `${sign}${formatNumber(Math.abs(cents), locale)}`,
-  )
+  return t('detail.vsAverage', locale).replace('{delta}', signedDelta(cents, locale))
 }
 
 // The row's short form: "−20 cént.", "+5 cént.", "en la media".
 export function rowAverageDelta(cents: number, locale: Locale = getLocale()): string {
   if (cents === 0) return t('list.atAverage', locale)
-  const sign = cents < 0 ? '\u2212' : '+'
-  return t('list.vsAverage', locale).replace(
-    '{delta}',
-    `${sign}${formatNumber(Math.abs(cents), locale)}`,
-  )
+  return t('list.vsAverage', locale).replace('{delta}', signedDelta(cents, locale))
 }
 
 // Spelled out for a screen reader, which would read "cént." as a stray word.
 // Every app locale has one plural form at exactly 1 and another for the rest.
 export function spokenAverageDelta(cents: number, locale: Locale = getLocale()): string {
   if (cents === 0) return t('list.atAverage', locale)
+  // Stryker disable next-line EqualityOperator: zero returned above, so < and <= agree
   const side = cents < 0 ? 'below' : 'above'
   const n = Math.abs(cents)
   return t(`price.${side}.${n === 1 ? 'one' : 'other'}`, locale).replace(

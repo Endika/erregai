@@ -38,6 +38,7 @@ export function getLocale(): Locale {
 }
 
 export function detectLocale(): Locale {
+  // Stryker disable next-line StringLiteral: any text that is not a locale code ends in the default
   const lang = navigator.language?.slice(0, 2).toLowerCase() ?? ''
   // Valencian ('va') has no browser language code; it is only chosen manually.
   return (LOCALE_ORDER as readonly string[]).includes(lang) ? (lang as Locale) : DEFAULT_LOCALE
