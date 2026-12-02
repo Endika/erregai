@@ -20,7 +20,9 @@ function fakeMatchMedia(initial: boolean): {
   const queries: string[] = []
   const query = {
     matches: initial,
-    addEventListener: (_type: string, listener: Listener) => listeners.push(listener),
+    addEventListener: (type: string, listener: Listener) => {
+      if (type === 'change') listeners.push(listener)
+    },
   }
   const win = {
     matchMedia: (q: string) => {
@@ -108,6 +110,30 @@ describe('placeNav', () => {
     placeNav(nav, false, header)
     expect(app.lastElementChild).toBe(nav)
     expect(header.querySelector('nav')).toBeNull()
+  })
+
+  it('does not touch the DOM when the nav is already in place, so it keeps focus', () => {
+    const { app, header, nav } = shell()
+    const observer = new MutationObserver(() => {})
+    placeNav(nav, false, header)
+    observer.observe(app, { childList: true, subtree: true })
+    placeNav(nav, false, header)
+    expect(observer.takeRecords()).toHaveLength(0)
+    placeNav(nav, true, header)
+    header.append(nav)
+    observer.takeRecords()
+    placeNav(nav, true, header)
+    expect(observer.takeRecords()).toHaveLength(0)
+    expect(header.lastElementChild).toBe(nav)
+  })
+
+  it('copes with a header that is empty or not in a shell', () => {
+    const { nav } = shell()
+    const empty = document.createElement('header')
+    placeNav(nav, true, empty)
+    expect(empty.firstElementChild).toBe(nav)
+    const loose = document.createElement('header')
+    expect(() => placeNav(nav, false, loose)).not.toThrow()
   })
 
   it('leaves the nav where it is when it already is in place', () => {
