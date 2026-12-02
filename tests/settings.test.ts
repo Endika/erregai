@@ -16,6 +16,9 @@ describe('settings', () => {
   it('returns defaults when empty', () => {
     expect(loadSettings(memStore())).toEqual(DEFAULT_SETTINGS)
   })
+  it('defaults to sorting by price and following the system theme', () => {
+    expect(DEFAULT_SETTINGS).toMatchObject({ sort: 'price', theme: 'system' })
+  })
   it('round-trips saved settings', () => {
     const s = memStore()
     saveSettings({ ...DEFAULT_SETTINGS, fuel: 'gasolina95', radiusKm: 25 }, s)

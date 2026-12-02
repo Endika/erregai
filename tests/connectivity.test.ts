@@ -69,6 +69,16 @@ describe('watchConnectivity', () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
+  it('restarts the wait when the connection comes back again before it fires', async () => {
+    const { refresh, fire } = setup()
+    refresh.mockResolvedValue(undefined)
+    fire('online')
+    vi.advanceTimersByTime(DELAY / 2)
+    fire('online')
+    await vi.advanceTimersByTimeAsync(DELAY * 2)
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
   it('never stacks a second refresh on one still running', async () => {
     const { refresh, fire, settle } = setup()
     fire('online')
@@ -96,6 +106,7 @@ describe('watchConnectivity', () => {
     fire('online')
     stop()
     fire('offline')
+    fire('online')
     vi.advanceTimersByTime(DELAY)
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(refresh).not.toHaveBeenCalled()
