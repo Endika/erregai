@@ -26,8 +26,34 @@ import {
   tabAcrossBreakpoint,
   tabLabelKey,
   watchDesktop,
+  type LayoutTab,
   type PhoneStationsTab,
 } from './ui/layout'
+import {
+  carriesPaneScroll,
+  drawsSplit,
+  firstRunStep,
+  frameKey,
+  fuelToSave,
+  isInlineError,
+  isIntroducing,
+  mapLayersAround,
+  noticeBox,
+  paneContent,
+  paneIsInert,
+  phoneTabAfter,
+  pricesUnavailable,
+  radarsInList,
+  radarsOnMap,
+  radarsTab,
+  refreshAction,
+  resetsFrame,
+  serviceAreasOnMap,
+  themeAttribute,
+  tripLoadFailed,
+  tripVisibility,
+  type FirstRun,
+} from './main-logic'
 import { loadPaneView, savePaneView, type PaneView } from './app/pane-view'
 import { formatNumber } from './i18n/format'
 import { geolocationPermission, isFirstRun, markFirstRunDone } from './app/first-run'
@@ -45,7 +71,7 @@ import {
 } from './ui/status'
 import { nearbyRadars, type RadarHit } from './core/radars'
 import { RADARS } from './core/radars.data'
-import { nearbyServiceAreas, type ServiceAreaHit } from './core/services'
+import type { ServiceAreaHit } from './core/services'
 import { SERVICE_AREAS } from './core/services.data'
 import {
   radiusReference,
@@ -58,18 +84,11 @@ import type { LatLon } from './core/geo'
 import type { Station } from './core/station'
 import type { Settings } from './app/settings'
 
-type Tab = 'list' | 'map' | 'trip' | 'settings'
+type Tab = LayoutTab
 const TABS: readonly Tab[] = ['list', 'map', 'trip', 'settings']
 const TRIP_ZOOM = 15
-// Bound radars drawn/listed on the map tab: filter by the active radius, then cap
-// icons and list rows so a dense urban area can't flood Leaflet or the DOM.
-const RADAR_MARKER_CAP = 60
-const RADAR_LIST_CAP = 10
 // The header's "updated 25 min ago" only changes by the minute.
 const FRESHNESS_TICK_MS = 60_000
-// Service areas are far sparser than radars, so a lower cap still covers any
-// realistic radius without crowding the map.
-const SERVICE_MARKER_CAP = 30
 const RECONNECT_SETTLE_MS = 2_000
 
 const store = new Store({ fetchProvince, kv: openIdbKv(), now: () => Date.now() })
@@ -86,7 +105,7 @@ let inlineError = false
 let gpsDenied = false
 let placeQuery = ''
 // Before the browser's own prompt, a first visit says what the location is for.
-let firstRun: 'checking' | 'intro' | 'search' | undefined
+let firstRun: FirstRun | undefined
 // Asked on the intro screen and saved only once the user moves on from it, so a
 // reload before that still shows the intro instead of skipping it.
 let firstRunFuel = store.state.settings.fuel
@@ -172,7 +191,7 @@ root.addEventListener('click', (e) => {
   const target = e.target as HTMLElement
   if (target.closest('[data-refresh]')) {
     // Without a position there is nothing to refresh yet: get one, as Retry does.
-    if (store.state.pos) void store.refresh()
+    if (refreshAction(store.state.pos !== undefined) === 'refresh') void store.refresh()
     else locate()
     return
   }
@@ -183,10 +202,8 @@ root.addEventListener('click', (e) => {
 function showTab(tab: Tab): void {
   const previousTab = activeTab
   activeTab = tab
-  if (!isDesktop() && (tab === 'list' || tab === 'map')) phoneStationsTab = tab
-  // On a desktop List shares the map too, and frames the radius like Map does.
-  const framesRadius = tab === 'map' || (tab === 'list' && isDesktop())
-  if (framesRadius && previousTab !== tab) mapFramedFor = undefined
+  phoneStationsTab = phoneTabAfter(phoneStationsTab, tab, isDesktop())
+  if (resetsFrame(previousTab, tab, isDesktop())) mapFramedFor = undefined
   render()
   if (activeTab !== previousTab) viewEl.scrollTop = 0
   if (activeTab === 'map' || activeTab === 'trip') mapView.invalidateSize()
@@ -259,8 +276,8 @@ function renderCard(reference: PriceReference | undefined): void {
 
 function endFirstRun(): void {
   if (!firstRun) return
-  // Skipped while still checking the permission: the default fuel stands.
-  if (firstRun !== 'checking') store.setSettings({ fuel: firstRunFuel })
+  const fuel = fuelToSave(firstRun, firstRunFuel)
+  if (fuel) store.setSettings({ fuel })
   firstRun = undefined
   markFirstRunDone()
 }
@@ -328,7 +345,7 @@ function pickPaneView(view: PaneView): void {
 function showRadars(): void {
   pickPaneView('radars')
   if (!store.state.settings.radarLayerEnabled) store.setSettings({ radarLayerEnabled: true })
-  showTab(isDesktop() ? 'list' : 'map')
+  showTab(radarsTab(isDesktop()))
 }
 
 function hasRadarsAround(pos: LatLon): boolean {
@@ -339,13 +356,14 @@ function hasRadarsAround(pos: LatLon): boolean {
 // gets a toned box and a way forward, not just a sentence and Retry.
 function renderNotice(notice: ViewNotice): void {
   const { title, hint } = viewNoticeText(notice, !navigator.onLine)
-  if (notice.kind !== 'location' && notice.kind !== 'loadFailed') {
+  const style = noticeBox(notice)
+  if (!style) {
     viewEl.appendChild(placeholder(title))
     return
   }
   const box = document.createElement('section')
   box.className = 'notice'
-  box.dataset.tone = notice.kind === 'location' ? 'warn' : 'error'
+  box.dataset.tone = style.tone
   const heading = document.createElement('p')
   heading.className = 'notice__title'
   heading.textContent = title
@@ -414,10 +432,6 @@ function renderFirstRunIn(container: HTMLElement): void {
   )
 }
 
-function isInlineError(notice: ViewNotice | undefined): boolean {
-  return notice?.kind === 'location' || notice?.kind === 'loadFailed'
-}
-
 function renderStationList(
   container: HTMLElement,
   sorted: Station[],
@@ -454,8 +468,9 @@ function answerCard(
 }
 
 function applyTheme(theme: Settings['theme']): void {
-  if (theme === 'system') delete document.documentElement.dataset.theme
-  else document.documentElement.dataset.theme = theme
+  const attribute = themeAttribute(theme)
+  if (attribute === undefined) delete document.documentElement.dataset.theme
+  else document.documentElement.dataset.theme = attribute
 }
 
 function handleSettingsChange(partial: Partial<Settings>): void {
@@ -514,17 +529,11 @@ function syncFreshnessTimer(): void {
   }
 }
 
-function mapLayersAround(pos: LatLon): {
+function layersAround(pos: LatLon): {
   radarHits: RadarHit[]
   serviceHits: ServiceAreaHit[]
 } {
-  const { radarLayerEnabled, servicesLayerEnabled, radiusKm } = store.state.settings
-  return {
-    radarHits: radarLayerEnabled ? nearbyRadars(pos, RADARS, radiusKm, RADAR_MARKER_CAP) : [],
-    serviceHits: servicesLayerEnabled
-      ? nearbyServiceAreas(pos, SERVICE_AREAS, radiusKm, SERVICE_MARKER_CAP)
-      : [],
-  }
+  return mapLayersAround(pos, store.state.settings, RADARS, SERVICE_AREAS)
 }
 
 // The map beside the stations: stacked on a phone, side by side on a desktop,
@@ -552,9 +561,8 @@ function renderMapSplit(
   listWrap.className = 'map-split__list'
   listWrap.dataset.pane = ''
   // The open card covers this pane; its rows must not take focus behind it.
-  listWrap.inert = selectedStation !== undefined && cardHost(activeTab, desktop) === 'pane'
-  // The list counts what it shows, so it does not hang on the map layer toggle.
-  const listedRadars = nearbyRadars(pos, RADARS, settings.radiusKm, RADAR_LIST_CAP)
+  listWrap.inert = paneIsInert(selectedStation !== undefined, cardHost(activeTab, desktop))
+  const listedRadars = radarsInList(pos, RADARS, settings.radiusKm)
   listWrap.appendChild(
     renderPaneSwitch(paneView, listedRadars.length, (view) => {
       pickPaneView(view)
@@ -576,21 +584,20 @@ function renderMapSplit(
   if (serviceHits.length > 0) mapView.renderServiceAreas(serviceHits.map((h) => h.area))
   else mapView.clearServiceAreas()
   mapView.invalidateSize()
-  const frame = `${pos.lat},${pos.lon},${settings.radiusKm}`
+  const frame = frameKey(pos, settings.radiusKm)
   if (frame !== mapFramedFor) {
     mapFramedFor = frame
     mapView.fitRadius(pos, settings.radiusKm)
   }
   if (selectedStation) mapView.panTo(selectedStation.pos)
-  if (paneView === 'radars') {
-    if (listedRadars.length > 0) {
-      listWrap.appendChild(renderRadarList(listedRadars, undefined, RADAR_LIST_CAP, pos))
-    } else {
-      listWrap.appendChild(
-        placeholder(t('radar.nearby.empty').replace('{radius}', formatNumber(settings.radiusKm))),
-      )
-    }
-  } else if (sorted.length > 0) {
+  const content = paneContent(paneView, listedRadars.length, sorted.length, noStations)
+  if (content === 'radars') {
+    listWrap.appendChild(renderRadarList(listedRadars, undefined, listedRadars.length, pos))
+  } else if (content === 'noRadars') {
+    listWrap.appendChild(
+      placeholder(t('radar.nearby.empty').replace('{radius}', formatNumber(settings.radiusKm))),
+    )
+  } else if (content === 'stations') {
     renderStationList(
       listWrap,
       sorted,
@@ -601,9 +608,8 @@ function renderMapSplit(
       selectedId,
       answer,
     )
-  } else if (noStations && noStations.kind !== 'loadFailed') {
-    // A failed load already speaks from the banner above.
-    listWrap.appendChild(placeholder(viewNoticeText(noStations, !navigator.onLine).title))
+  } else if (content === 'placeholder') {
+    listWrap.appendChild(placeholder(viewNoticeText(noStations!, !navigator.onLine).title))
   }
 }
 
@@ -634,10 +640,9 @@ function render(): void {
   viewEl.classList.toggle('is-loading', state.loading)
   // On a desktop the view does not scroll, its panes do; each render rebuilds
   // them, so a re-render of the same tab carries their scroll over.
-  const paneScroll =
-    desktop && activeTab === renderedTab && paneView === renderedPaneView
-      ? (viewEl.querySelector<HTMLElement>('[data-pane]')?.scrollTop ?? 0)
-      : 0
+  const paneScroll = carriesPaneScroll(desktop, activeTab, renderedTab, paneView, renderedPaneView)
+    ? (viewEl.querySelector<HTMLElement>('[data-pane]')?.scrollTop ?? 0)
+    : 0
   renderedTab = activeTab
   renderedPaneView = paneView
   viewEl.replaceChildren()
@@ -658,7 +663,7 @@ function render(): void {
       locationError,
     })
   let notice: ViewNotice | undefined
-  const introducing = !state.pos && (firstRun === 'intro' || firstRun === 'search')
+  const introducing = isIntroducing(state.pos !== undefined, firstRun)
   // The card bands like the surface it was opened from.
   let cardReference = reference
 
@@ -666,10 +671,10 @@ function render(): void {
     const nearby = state.pos ? withinRadius(state.stations, state.pos, state.settings.radiusKm) : []
     // On a desktop this is Map's view too: radars drawn on it are worth showing
     // with no station around, and taking up the offline offer needs just that.
-    const layers = state.pos && desktop ? mapLayersAround(state.pos) : undefined
+    const layers = state.pos && desktop ? layersAround(state.pos) : undefined
     const shown = nearby.length + (layers?.radarHits.length ?? 0)
     notice = introducing ? undefined : noticeFor(shown)
-    const split = layers !== undefined && !introducing && !notice
+    const split = drawsSplit(layers !== undefined, introducing, notice)
     // The split draws the strip in its own list pane.
     if (!split) renderPlaceStripIn(viewEl)
     if (introducing) {
@@ -704,7 +709,7 @@ function render(): void {
   } else if (activeTab === 'map') {
     if (state.pos) {
       const nearby = withinRadius(state.stations, state.pos, state.settings.radiusKm)
-      const { radarHits, serviceHits } = mapLayersAround(state.pos)
+      const { radarHits, serviceHits } = layersAround(state.pos)
       notice = noticeFor(nearby.length + radarHits.length + serviceHits.length)
       if (notice) {
         renderPlaceStripIn(viewEl)
@@ -757,9 +762,7 @@ function render(): void {
       if (!tripController.isActive) {
         if (state.settings.radarLayerEnabled) {
           mapView.renderRadars(
-            nearbyRadars(tripPos, RADARS, state.settings.radiusKm, RADAR_MARKER_CAP).map(
-              (h) => h.radar,
-            ),
+            radarsOnMap(tripPos, RADARS, state.settings.radiusKm).map((h) => h.radar),
           )
         } else {
           mapView.clearRadars()
@@ -767,12 +770,7 @@ function render(): void {
       }
       if (state.settings.servicesLayerEnabled) {
         mapView.renderServiceAreas(
-          nearbyServiceAreas(
-            tripPos,
-            SERVICE_AREAS,
-            state.settings.radiusKm,
-            SERVICE_MARKER_CAP,
-          ).map((h) => h.area),
+          serviceAreasOnMap(tripPos, SERVICE_AREAS, state.settings.radiusKm).map((h) => h.area),
         )
       } else {
         mapView.clearServiceAreas()
@@ -780,14 +778,12 @@ function render(): void {
       mapView.invalidateSize()
     }
     if (!desktop) viewEl.appendChild(readout)
-    const pricesUnavailable = state.error !== undefined && state.stations.length === 0
-    // The trip view says what is left without prices; the top banner would say
-    // it twice. A refused location takes that place while no trip runs.
-    if (pricesUnavailable && (tripController.isActive || !gpsDenied))
+    const noPrices = pricesUnavailable(state.error, state.stations.length)
+    if (tripLoadFailed(noPrices, tripController.isActive, gpsDenied))
       notice = { kind: 'loadFailed' }
     tripController.render(readout, tripController.currentUpdate, selectedId, {
       locationDenied: gpsDenied,
-      pricesUnavailable,
+      pricesUnavailable: noPrices,
       reference: tripReference,
     })
   } else if (activeTab === 'settings') {
@@ -820,12 +816,9 @@ let tripHidden = false
 function onVisibilityChange(): void {
   syncFreshnessTimer()
   const visible = document.visibilityState === 'visible'
-  if (!tripController.isActive) tripHidden = false
-  else if (!visible) tripHidden = true
-  else if (tripHidden) {
-    tripHidden = false
-    announce(t('trip.resumed'), 'polite')
-  }
+  const next = tripVisibility(tripController.isActive, visible, tripHidden)
+  tripHidden = next.hidden
+  if (next.resumed) announce(t('trip.resumed'), 'polite')
 }
 
 store.subscribe(render)
@@ -857,7 +850,7 @@ if (manualPlace) {
   // Granted needs no explaining, and denied would only reach the refusal later.
   void geolocationPermission().then((permission) => {
     if (firstRun !== 'checking') return
-    if (permission === 'granted' || permission === 'denied') {
+    if (firstRunStep(permission) === 'locate') {
       locate()
     } else {
       firstRun = 'intro'
