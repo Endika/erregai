@@ -35,6 +35,10 @@ describe('viewNotice', () => {
   })
   it('without a position: locating, then the location problem', () => {
     expect(viewNotice({ ...base, hasPos: false, locating: true })).toEqual({ kind: 'loading' })
+    expect(viewNotice({ ...base, hasPos: false })).toEqual({ kind: 'loading' })
+    expect(viewNotice({ ...base, hasPos: false, locating: true, locationError: 'denied' })).toEqual(
+      { kind: 'loading' },
+    )
     expect(viewNotice({ ...base, hasPos: false, locationError: 'denied' })).toEqual({
       kind: 'location',
       reason: 'denied',
@@ -50,6 +54,12 @@ describe('viewNoticeText', () => {
     expect(offline.hint).toBe(t('error.load.offline'))
     expect(server.hint).toBe(t('error.load.server'))
     expect(`${offline.title} ${offline.hint}`).not.toMatch(/fetch|Error de red/i)
+  })
+  it('says only that it is loading, and how far it looked when nothing is near', () => {
+    expect(viewNoticeText({ kind: 'loading' }, false)).toStrictEqual({ title: t('app.loading') })
+    expect(viewNoticeText({ kind: 'empty', radiusKm: 15 }, false)).toStrictEqual({
+      title: t('list.empty').replace('{radius}', '15'),
+    })
   })
   it('a denied location says how to fix it', () => {
     expect(viewNoticeText({ kind: 'location', reason: 'denied' }, false)).toEqual({
@@ -104,6 +114,12 @@ describe('formatAge', () => {
     expect(formatAge(3 * 3_600_000 + 20 * 60_000, 'es')).toBe('hace 3 horas')
     expect(formatAge(3 * 86_400_000, 'es')).toBe('hace 3 días')
   })
+  it('moves up a unit exactly at an hour and at two days', () => {
+    expect(formatAge(3_599_999, 'en')).toBe('59 minutes ago')
+    expect(formatAge(3_600_000, 'en')).toBe('1 hour ago')
+    expect(formatAge(2 * 86_400_000 - 1, 'en')).toBe('47 hours ago')
+    expect(formatAge(2 * 86_400_000, 'en')).toBe('2 days ago')
+  })
   it('formats Valencian through Catalan', () => {
     expect(formatAge(2 * 3_600_000, 'va')).toBe('fa 2 hores')
   })
@@ -114,6 +130,9 @@ describe('locationProblem', () => {
     expect(locationProblem({ code: 1 })).toBe('denied')
     expect(locationProblem({ code: 3 })).toBe('unavailable')
     expect(locationProblem(new Error('x'))).toBe('unavailable')
+    expect(locationProblem(null)).toBe('unavailable')
+    expect(locationProblem(undefined)).toBe('unavailable')
+    expect(locationProblem('denied')).toBe('unavailable')
   })
 })
 
@@ -146,6 +165,12 @@ describe('needsRefreshOnReconnect', () => {
   })
   it('refreshes prices older than the cache keeps them', () => {
     expect(needsRefreshOnReconnect(state({ pos, dataStoredAt: NOW - 7 * HOUR }), NOW)).toBe(true)
+  })
+  it('refreshes prices exactly as old as the cache keeps them', () => {
+    expect(needsRefreshOnReconnect(state({ pos, dataStoredAt: NOW - 6 * HOUR }), NOW)).toBe(true)
+  })
+  it('has nothing to refresh before any prices were stored and nothing failed', () => {
+    expect(needsRefreshOnReconnect(state({ pos }), NOW)).toBe(false)
   })
   it('leaves fresh prices that loaded fine alone', () => {
     expect(needsRefreshOnReconnect(state({ pos, dataStoredAt: NOW - HOUR }), NOW)).toBe(false)

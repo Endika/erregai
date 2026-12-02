@@ -1,6 +1,12 @@
 import type { AppState } from '../app/store'
 import { t } from '../i18n'
-import { formatAge, joinNotice, viewNoticeText, type LocationProblem } from './status'
+import {
+  formatAge,
+  joinNotice,
+  locationNoticeText,
+  viewNoticeText,
+  type LocationProblem,
+} from './status'
 
 export interface Banner {
   text: string
@@ -21,10 +27,7 @@ export interface BannerContext {
 export function statusBanner(state: AppState, ctx: BannerContext): Banner | undefined {
   if (!ctx.inline) {
     if (ctx.locationError) {
-      const text = joinNotice(
-        viewNoticeText({ kind: 'location', reason: ctx.locationError }, !ctx.online),
-      )
-      return { text, tone: 'notice' }
+      return { text: joinNotice(locationNoticeText(ctx.locationError)), tone: 'notice' }
     }
     if (state.error) {
       return {
