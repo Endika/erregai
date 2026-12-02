@@ -62,6 +62,7 @@ const RETIRED_KEYS = ['tripSort']
 export function loadSettings(store: Storage = localStorage): Settings {
   try {
     const raw = store.getItem(SETTINGS_KEY)
+    // Stryker disable next-line ConditionalExpression: null or empty text makes the parse below throw into the same defaults
     if (!raw) return { ...DEFAULT_SETTINGS }
     const saved = JSON.parse(raw) as Partial<Settings> & Record<string, unknown>
     for (const key of RETIRED_KEYS) delete saved[key]

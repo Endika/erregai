@@ -1,4 +1,6 @@
+import { vi } from 'vitest'
 import { Store } from '../src/app/store'
+import { DEFAULT_SETTINGS, loadSettings } from '../src/app/settings'
 import { fetchProvince } from '../src/adapters/api'
 import type { Kv, CacheEntry } from '../src/adapters/cache'
 import type { Station } from '../src/core/station'
@@ -205,6 +207,114 @@ describe('store.loadFor', () => {
     await store.ensureAround({ lat: 40.4168, lon: -3.7038 }, 0)
     expect(store.state.stations.map((s) => s.id)).toEqual(['1'])
     expect(store.state.error).toBeUndefined()
+    expect(store.state.storageFailed).toBe(true)
+  })
+})
+
+const stubStorage = (): Storage => {
+  const m = new Map<string, string>()
+  return {
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => void m.set(k, v),
+  } as Storage
+}
+const MADRID = { lat: 40.4168, lon: -3.7038 }
+const ok = async () => ({ fecha: 'x', stations: [stn('1')] })
+
+describe('store subscribers and settings', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', stubStorage())
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('starts from the default settings when there is no storage to read', () => {
+    vi.unstubAllGlobals()
+    const store = new Store({ fetchProvince: ok, kv: memKv(), now: () => 1000 })
+    expect(store.state.settings).toEqual(DEFAULT_SETTINGS)
+  })
+  it('notifies on a settings change, persists it, and stops once unsubscribed', () => {
+    const store = new Store({ fetchProvince: ok, kv: memKv(), now: () => 1000 })
+    const fn = vi.fn()
+    const stop = store.subscribe(fn)
+    store.setSettings({ radiusKm: 25 })
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(loadSettings().radiusKm).toBe(25)
+    stop()
+    store.setSettings({ radiusKm: 30 })
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+  it.each([
+    ['loadFor', (s: Store) => s.loadFor(MADRID)],
+    ['ensureAround', (s: Store) => s.ensureAround(MADRID, 0)],
+    [
+      'refresh',
+      async (s: Store) => {
+        await s.loadFor(MADRID)
+        await s.refresh()
+      },
+    ],
+  ])('%s ends with a notification that already carries the data date', async (_name, run) => {
+    const store = new Store({ fetchProvince: ok, kv: memKv(), now: () => 1000 })
+    let lastDate: string | undefined
+    store.subscribe(() => {
+      lastDate = store.state.dataDate
+    })
+    await run(store)
+    expect(lastDate).toBe('x')
+  })
+  it('refresh before any load fetches nothing', async () => {
+    const fetchFn = vi.fn(ok)
+    const store = new Store({ fetchProvince: fetchFn, kv: memKv(), now: () => 1000 })
+    await store.refresh()
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+})
+
+describe('store cache handling', () => {
+  it('shows cached stations while a stale province is refetched, and keeps them when that fails', async () => {
+    const kv = memKv()
+    await kv.put({ id: '28', fecha: 'old', stations: [stn('c')], storedAt: 0 })
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const store = new Store({
+      fetchProvince: async () => {
+        await gate
+        throw new Error('offline')
+      },
+      kv,
+      now: () => 7 * 60 * 60 * 1000,
+    })
+    let seenWhilePending = -1
+    store.subscribe(() => {
+      seenWhilePending = store.state.stations.length
+    })
+    const loading = store.loadFor(MADRID)
+    await vi.waitFor(() => expect(seenWhilePending).toBe(1))
+    release()
+    await loading
+    expect(store.state.stations.map((s) => s.id)).toEqual(['c'])
+    expect(store.state.error).toBeUndefined()
+    expect(store.state.refreshError).toBe('offline')
+  })
+  it('falls back to what it already holds when only the cache read breaks', async () => {
+    const m = new Map<string, CacheEntry>()
+    const kv: Kv = {
+      get: async () => {
+        throw new Error('idb read failed')
+      },
+      put: async (e) => {
+        m.set(e.id, e)
+      },
+    }
+    const fetchFn = vi.fn(ok)
+    const store = new Store({ fetchProvince: fetchFn, kv, now: () => 1000 })
+    await store.loadFor(MADRID)
+    await store.loadFor(MADRID)
+    expect(fetchFn).toHaveBeenCalledTimes(1)
     expect(store.state.storageFailed).toBe(true)
   })
 })

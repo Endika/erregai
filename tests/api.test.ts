@@ -1,3 +1,4 @@
+import { vi } from 'vitest'
 import { fetchProvince } from '../src/adapters/api'
 
 const fakeFetch = (body: unknown, ok = true): typeof fetch =>
@@ -29,16 +30,49 @@ describe('api', () => {
     expect(res.fecha).toBe('14/07/2026')
     expect(res.stations.map((s) => s.id)).toEqual(['1'])
   })
-  it('throws on http error', async () => {
-    await expect(fetchProvince('28', fakeFetch({}, false))).rejects.toThrow()
+  it('asks the ministry for the province it was given', async () => {
+    const fetchFn = vi.fn(fakeFetch({ Fecha: '14/07/2026', ListaEESSPrecio: [] }))
+    await fetchProvince('28', fetchFn)
+    expect(fetchFn).toHaveBeenCalledWith(
+      'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/28',
+    )
   })
-  it('throws when the station list is missing instead of returning no stations', async () => {
-    await expect(fetchProvince('28', fakeFetch({ Fecha: '14/07/2026' }))).rejects.toThrow(
+  it('names the status and the province on an http error, even with a well-formed body', async () => {
+    const body = { Fecha: '14/07/2026', ListaEESSPrecio: [] }
+    await expect(fetchProvince('28', fakeFetch(body, false))).rejects.toThrow(
+      'API 500 for province 28',
+    )
+  })
+  it('accepts a province with no stations at all', async () => {
+    const body = { Fecha: '14/07/2026', ListaEESSPrecio: [] }
+    await expect(fetchProvince('28', fakeFetch(body))).resolves.toEqual({
+      fecha: '14/07/2026',
+      stations: [],
+    })
+  })
+  it.each([
+    ['not an object', null],
+    ['no list', { Fecha: '14/07/2026' }],
+    ['a list that is not an array', { Fecha: '14/07/2026', ListaEESSPrecio: {} }],
+    ['no date', { ListaEESSPrecio: [] }],
+    ['an empty date', { Fecha: '', ListaEESSPrecio: [] }],
+    ['a date that is not text', { Fecha: 20260714, ListaEESSPrecio: [] }],
+  ])('rejects a payload with %s', async (_name, body) => {
+    await expect(fetchProvince('28', fakeFetch(body))).rejects.toThrow(
       'unexpected response for province 28',
     )
   })
-  it('throws when the date is missing', async () => {
-    await expect(fetchProvince('28', fakeFetch({ ListaEESSPrecio: [] }))).rejects.toThrow()
+  it('drops a station with only one usable coordinate', async () => {
+    const body = {
+      Fecha: '14/07/2026',
+      ListaEESSPrecio: [
+        { IDEESS: '1', Latitud: '40,0', 'Longitud (WGS84)': '' },
+        { IDEESS: '2', Latitud: '', 'Longitud (WGS84)': '-3,0' },
+        { IDEESS: '3', Latitud: '40,1', 'Longitud (WGS84)': '-3,1' },
+      ],
+    }
+    const { stations } = await fetchProvince('28', fakeFetch(body))
+    expect(stations.map((s) => s.id)).toEqual(['3'])
   })
   it('throws when every station lost its coordinates', async () => {
     const body = {

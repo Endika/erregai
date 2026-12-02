@@ -64,9 +64,7 @@ export class Store {
     const box = provinceFor(pos)
     this.current = { ...this.current, pos }
     this.currentProvinceId = box.id
-    await this.runBatch([box.id])
-    this.updateDataDate()
-    this.notify()
+    await this.load([box.id])
   }
 
   async ensureAround(pos: LatLon, adjacent: number): Promise<void> {
@@ -74,9 +72,7 @@ export class Store {
     this.current = { ...this.current, pos }
     this.currentProvinceId = box.id
     const ids = [box.id, ...adjacentProvinces(box.id, adjacent).map((b) => b.id)]
-    await this.runBatch(ids)
-    this.updateDataDate()
-    this.notify()
+    await this.load(ids)
   }
 
   // Includes the current province even when its first load failed with
@@ -84,7 +80,11 @@ export class Store {
   async refresh(): Promise<void> {
     const ids = new Set(this.provinces.keys())
     if (this.currentProvinceId) ids.add(this.currentProvinceId)
-    await this.runBatch([...ids], true)
+    await this.load([...ids], true)
+  }
+
+  private async load(ids: string[], force = false): Promise<void> {
+    await this.runBatch(ids, force)
     this.updateDataDate()
     this.notify()
   }
@@ -93,7 +93,7 @@ export class Store {
   // fetch is an error only when it left that province with no data (a sibling
   // province's success must not mask that); over cached data it is a
   // refreshError, so the stations stay visible and the user still hears of it.
-  private async runBatch(ids: string[], force = false): Promise<void> {
+  private async runBatch(ids: string[], force: boolean): Promise<void> {
     let error: string | undefined
     let refreshError: string | undefined
     let storageFailed = false
@@ -117,7 +117,7 @@ export class Store {
   // Loads a single province (cache-then-network). Does NOT touch state itself:
   // runBatch decides, at the end of the whole batch, what the outcome means.
   // A broken IndexedDB degrades to network-only instead of failing the load.
-  private async ensureProvince(id: string, force = false): Promise<ProvinceOutcome> {
+  private async ensureProvince(id: string, force: boolean): Promise<ProvinceOutcome> {
     this.current = { ...this.current, loading: true }
     this.notify()
     let storageFailed = false
