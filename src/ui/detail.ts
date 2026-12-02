@@ -1,23 +1,23 @@
 import type { Station } from '../core/station'
-import { FUELS, type Fuel, type FuelId } from '../core/fuels'
-import { haversineKm, type LatLon } from '../core/geo'
-import { centsFromAverage, priceOf, stationBand, type PriceReference } from '../core/pricing'
+import type { FuelId } from '../core/fuels'
+import type { LatLon } from '../core/geo'
+import type { PriceReference } from '../core/pricing'
 import { parseSchedule, scheduleStatus } from '../core/schedule'
 import { t } from '../i18n'
-import { averageDelta, formatKm, formatPrice } from '../i18n/format'
-import { readableAddress, readableSchedule } from '../core/address'
+import { readableSchedule } from '../core/address'
 import { glyphSvg, type Glyph } from './map-icons'
+import {
+  addressLine,
+  detailLead,
+  mapsHref,
+  otherFuelsLabel,
+  pricedFuels,
+  type PricedFuel,
+} from './detail-logic'
+import { scheduleLabelKey } from './schedule-label'
 
-// Deep-link that respects the device's default maps app: Apple Maps on iOS
-// (which does not handle geo:), the OS chooser via geo: elsewhere (Android
-// respects the user's default; desktop browsers offer their handler).
 export function mapsUrl(station: Station): string {
-  const { lat, lon } = station.pos
-  const label = encodeURIComponent(station.brand)
-  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent)
-  return isIOS
-    ? `https://maps.apple.com/?ll=${lat},${lon}&q=${label}`
-    : `geo:${lat},${lon}?q=${lat},${lon}(${label})`
+  return mapsHref(station, navigator.userAgent)
 }
 
 // `reference` must be the one the list and the map band against, so the card
@@ -42,18 +42,18 @@ function directionsNote(directions: HTMLAnchorElement): HTMLElement {
 }
 
 function renderLead(station: Station, { fuel, origin, reference }: DetailContext): HTMLElement {
+  const model = detailLead(station, fuel, origin, reference)
   const lead = document.createElement('div')
   lead.className = 'station-detail__lead'
 
   const fuelLabel = document.createElement('p')
   fuelLabel.className = 'station-detail__lead-fuel'
-  fuelLabel.textContent = t(FUELS.find((f) => f.id === fuel)?.i18nKey ?? fuel)
+  fuelLabel.textContent = t(model.fuelKey)
 
   const figures = document.createElement('p')
   figures.className = 'station-detail__lead-figures'
-  const price = priceOf(station, fuel)
   let delta: HTMLElement | undefined
-  if (price === undefined) {
+  if (!model.price) {
     const missing = document.createElement('span')
     missing.className = 'station-detail__lead-missing'
     missing.textContent = t('detail.noPrice')
@@ -64,34 +64,32 @@ function renderLead(station: Station, { fuel, origin, reference }: DetailContext
     const unit = document.createElement('span')
     unit.className = 'station-detail__lead-unit'
     unit.textContent = '€/l'
-    priceEl.append(formatPrice(price), ' ', unit)
+    priceEl.append(model.price.text, ' ', unit)
 
     figures.appendChild(priceEl)
 
-    const band = stationBand(station, fuel, reference)
-    if (band) {
-      lead.dataset.band = band
+    if (model.price.band) {
+      lead.dataset.band = model.price.band.id
       const bandEl = document.createElement('span')
       bandEl.className = 'station-detail__band'
-      bandEl.textContent = t(`band.${band}`)
+      bandEl.textContent = model.price.band.text
       figures.appendChild(bandEl)
     }
 
-    const cents = centsFromAverage(price, reference)
-    if (cents !== undefined) {
+    if (model.price.delta !== undefined) {
       delta = document.createElement('p')
       delta.className = 'station-detail__delta'
-      delta.textContent = averageDelta(cents)
+      delta.textContent = model.price.delta
     }
   }
-  if (origin) {
+  if (model.distance !== undefined) {
     const distance = document.createElement('span')
     distance.className = 'station-detail__distance'
     // Said quietly under the figure: the distance is haversine, not by road.
     const note = document.createElement('span')
     note.className = 'station-detail__distance-note'
     note.textContent = t('detail.distance.straightLine')
-    distance.append(formatKm(haversineKm(origin, station.pos)), ' ', note)
+    distance.append(model.distance, ' ', note)
     figures.appendChild(distance)
   }
 
@@ -100,7 +98,7 @@ function renderLead(station: Station, { fuel, origin, reference }: DetailContext
   return lead
 }
 
-function priceList(station: Station, fuels: readonly Fuel[]): HTMLElement {
+function priceList(fuels: readonly PricedFuel[]): HTMLElement {
   const list = document.createElement('ul')
   list.className = 'station-detail__prices'
   for (const fuel of fuels) {
@@ -113,8 +111,7 @@ function priceList(station: Station, fuels: readonly Fuel[]): HTMLElement {
 
     const value = document.createElement('span')
     value.className = 'station-detail__price-value'
-    const price = station.prices[fuel.id]
-    value.textContent = price !== undefined ? formatPrice(price) : ''
+    value.textContent = fuel.text
 
     item.append(label, value)
     list.appendChild(item)
@@ -150,12 +147,7 @@ export function renderDetail(
   heading.textContent = station.brand
   wrapper.appendChild(heading)
 
-  const address = factLine(
-    'station-detail__address',
-    'pin',
-    'detail.address',
-    `${readableAddress(station.address)}, ${station.town}`,
-  )
+  const address = factLine('station-detail__address', 'pin', 'detail.address', addressLine(station))
 
   // The raw text stays visible whatever we make of it: the derived state is an
   // aid, not a replacement for what the Ministerio actually published.
@@ -170,17 +162,10 @@ export function renderDetail(
     const badge = document.createElement('span')
     badge.className = 'station-detail__schedule-status'
     badge.dataset.schedule = status
-    const key =
-      status === 'open'
-        ? 'schedule.open'
-        : status === 'closed'
-          ? 'schedule.closed'
-          : 'schedule.closingSoon'
-    badge.textContent = t(key)
+    badge.textContent = t(scheduleLabelKey(status)!)
     schedule.append(' ', badge)
   }
 
-  const pricedFuels = FUELS.filter((f) => station.prices[f.id] !== undefined)
   const directions = document.createElement('a')
   directions.className = 'station-detail__directions'
   directions.href = mapsUrl(station)
@@ -190,7 +175,8 @@ export function renderDetail(
 
   if (!context) {
     wrapper.append(directions, address, schedule)
-    if (pricedFuels.length > 0) wrapper.appendChild(priceList(station, pricedFuels))
+    const priced = pricedFuels(station)
+    if (priced.length > 0) wrapper.appendChild(priceList(priced))
     container.replaceChildren(wrapper)
     return
   }
@@ -199,13 +185,13 @@ export function renderDetail(
   if (context.tripActive) wrapper.appendChild(directionsNote(directions))
   wrapper.append(address, schedule)
 
-  const others = pricedFuels.filter((f) => f.id !== context.fuel)
+  const others = pricedFuels(station, context.fuel)
   if (others.length > 0) {
     const details = document.createElement('details')
     details.className = 'station-detail__others'
     const summary = document.createElement('summary')
-    summary.textContent = t('detail.otherFuels').replace('{n}', String(others.length))
-    details.append(summary, priceList(station, others))
+    summary.textContent = otherFuelsLabel(others.length)
+    details.append(summary, priceList(others))
     wrapper.appendChild(details)
   }
 

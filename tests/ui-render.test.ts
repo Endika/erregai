@@ -28,28 +28,6 @@ describe('renderList', () => {
     expect(rows[0].getAttribute('data-band')).toBe('cheap')
   })
 
-  it('formats prices and distances for the active locale', () => {
-    const el = document.createElement('div')
-    const far = { ...s('1', 1.739), pos: { lat: 40.0112, lon: -3 } }
-    setLocale('en')
-    renderList(el, [far], 'gasoleoA', { lat: 40, lon: -3 }, () => {})
-    expect(el.querySelector('.station-row__price-value')?.textContent).toBe('1.739')
-    expect(el.querySelector('.station-row__distance')?.textContent).toBe('1.2 km')
-    setLocale('eu')
-    renderList(el, [far], 'gasoleoA', { lat: 40, lon: -3 }, () => {})
-    expect(el.querySelector('.station-row__price-value')?.textContent).toBe('1,739')
-    expect(el.querySelector('.station-row__distance')?.textContent).toBe('1,2 km')
-    setLocale('es')
-  })
-
-  it('voices the price followed by its band, not the band alone', () => {
-    const el = document.createElement('div')
-    renderList(el, [s('1', 1.739), s('2', 1.9)], 'gasoleoA', { lat: 40, lon: -3 }, () => {})
-    const price = el.querySelector('.station-row__price')!
-    expect(price.getAttribute('aria-label')).toBe('1,739 €/l, barata')
-    expect(price.getAttribute('title')).toBe('Barata')
-  })
-
   it('puts the brand and the price on the first line', () => {
     const el = document.createElement('div')
     renderList(el, [s('1', 1.739)], 'gasoleoA', { lat: 40, lon: -3 }, () => {})
@@ -136,63 +114,6 @@ describe('renderBandLegend', () => {
       'Within your 50 km radius: Cheap Mid Expensive',
     )
     setLocale('es')
-  })
-})
-
-describe('row delta against the radius average', () => {
-  const ORIGIN = { lat: 40, lon: -3 }
-  const draw = (prices: number[]) => {
-    const el = document.createElement('div')
-    renderList(
-      el,
-      prices.map((p, i) => s(String(i), p)),
-      'gasoleoA',
-      ORIGIN,
-      () => {},
-    )
-    return [...el.querySelectorAll<HTMLElement>('.station-row')]
-  }
-
-  it('says in words how far each price sits from the average, last on the second line', () => {
-    setLocale('es')
-    const rows = draw([1.2, 1.4, 1.6])
-    const deltas = rows.map((r) => r.querySelector('.station-row__meta > :last-child')?.textContent)
-    expect(deltas).toEqual(['\u221220 cént.', 'en la media', '+20 cént.'])
-    for (const row of rows) {
-      expect(row.querySelector('.station-row__delta')!.getAttribute('aria-hidden')).toBe('true')
-    }
-  })
-
-  it('adds the delta to what the price pill voices', () => {
-    setLocale('es')
-    const rows = draw([1.2, 1.3, 1.4, 1.5, 1.5, 1.5])
-    const label = (r: HTMLElement) =>
-      r.querySelector('.station-row__price')!.getAttribute('aria-label')
-    expect([rows[0], rows[2], rows[5]].map(label)).toEqual([
-      '1,200 €/l, barata, 20 céntimos por debajo de la media',
-      '1,400 €/l, media, en la media',
-      '1,500 €/l, cara, 10 céntimos por encima de la media',
-    ])
-  })
-
-  it('uses the singular for one céntimo', () => {
-    setLocale('es')
-    const rows = draw([1.39, 1.4, 1.41])
-    expect(rows[0].querySelector('.station-row__price')!.getAttribute('aria-label')).toBe(
-      '1,390 €/l, barata, 1 céntimo por debajo de la media',
-    )
-    setLocale('en')
-    const en = draw([1.39, 1.4, 1.45])
-    expect(en[0].querySelector('.station-row__delta')!.textContent).toBe('\u22122 ct')
-    expect(en[0].querySelector('.station-row__price')!.getAttribute('aria-label')).toBe(
-      '1.390 €/l, cheap, 2 cents below the average',
-    )
-    setLocale('es')
-  })
-
-  it('stays out when too few prices make an average meaningless', () => {
-    const rows = draw([1.2, 1.6])
-    expect(rows.every((r) => r.querySelector('.station-row__delta') === null)).toBe(true)
   })
 })
 

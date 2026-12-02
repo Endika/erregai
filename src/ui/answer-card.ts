@@ -1,9 +1,9 @@
 import type { BestChoice } from '../core/best-choice'
 import type { FuelId } from '../core/fuels'
-import { stationBand, type PriceReference } from '../core/pricing'
+import type { PriceReference } from '../core/pricing'
 import type { Station } from '../core/station'
 import { t } from '../i18n'
-import { formatEuros, formatKm, formatNumber, formatPrice } from '../i18n/format'
+import { answerCardModel } from './answer-card-logic'
 import { mapsUrl } from './detail'
 
 export interface AnswerCardOptions {
@@ -21,54 +21,39 @@ function span(className: string, text?: string): HTMLSpanElement {
   return el
 }
 
-function savingLine(choice: BestChoice, tankLitres: number): string {
-  if (choice.kind === 'nearest') return t('answer.nearest')
-  if (choice.kind === 'only') return t('answer.only')
-  return t('answer.saving')
-    .replace('{amount}', formatEuros(choice.saving ?? 0))
-    .replace('{litres}', formatNumber(tankLitres))
-}
-
 // A link cannot sit inside a button, so the tappable body and the directions
 // are siblings under one named region.
 export function renderAnswerCard(
   choice: BestChoice,
   { fuel, reference, tankLitres, onSelect }: AnswerCardOptions,
 ): HTMLElement {
-  const { station, price, distanceKm } = choice
+  const { station } = choice
+  const model = answerCardModel(choice, fuel, reference, tankLitres)
   const card = document.createElement('section')
   card.className = 'answer-card'
-  const label = t(choice.kind === 'saving' ? 'answer.label.saving' : 'answer.label')
-    .replace('{brand}', station.brand)
-    .replace('{price}', formatPrice(price))
-    .replace('{amount}', formatEuros(choice.saving ?? 0))
-  card.setAttribute('aria-label', label)
+  card.setAttribute('aria-label', model.ariaLabel)
 
-  const status = span(
-    'answer-card__status',
-    t(choice.closingSoon ? 'schedule.closingSoon' : 'answer.open'),
-  )
-  status.dataset.schedule = choice.closingSoon ? 'closing-soon' : 'open'
+  const status = span('answer-card__status', model.statusText)
+  status.dataset.schedule = model.schedule
   const head = span('answer-card__head')
-  head.append(span('answer-card__brand', station.brand), status)
+  head.append(span('answer-card__brand', model.brand), status)
 
   const figures = span('answer-card__figures')
-  const priceEl = span('answer-card__price', `${formatPrice(price)} `)
+  const priceEl = span('answer-card__price', `${model.price} `)
   priceEl.appendChild(span('answer-card__unit', '€/l'))
   figures.appendChild(priceEl)
-  const band = stationBand(station, fuel, reference)
-  if (band) {
-    figures.dataset.band = band
-    figures.appendChild(span('answer-card__band', t(`band.${band}`)))
+  if (model.band) {
+    figures.dataset.band = model.band.id
+    figures.appendChild(span('answer-card__band', model.band.text))
   }
-  const distance = span('answer-card__distance', `${formatKm(distanceKm)} `)
+  const distance = span('answer-card__distance', `${model.distance} `)
   distance.appendChild(span('answer-card__distance-note', t('detail.distance.straightLine')))
   figures.appendChild(distance)
 
   const body = document.createElement('button')
   body.type = 'button'
   body.className = 'answer-card__body'
-  body.append(head, figures, span('answer-card__saving', savingLine(choice, tankLitres)))
+  body.append(head, figures, span('answer-card__saving', model.saving))
   body.addEventListener('click', () => onSelect(station))
 
   const directions = document.createElement('a')
