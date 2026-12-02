@@ -1,24 +1,8 @@
-import { bearingDeg, type LatLon } from '../core/geo'
+import type { LatLon } from '../core/geo'
 import type { Radar, RadarHit } from '../core/radars'
 import { t } from '../i18n'
-import { formatDistance, formatNumber, formatPk } from '../i18n/format'
 import { glyphSvg } from './map-icons'
-
-const COMPASS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const
-
-// Many radars carry only their road, so with an origin each row also says which
-// way it lies: "2,5 km al norte" tells seven "A-8" rows apart.
-function whereText(hit: RadarHit, origin: LatLon | undefined): string {
-  const distance = formatDistance(hit.distanceKm)
-  if (!origin) return distance
-  const point = COMPASS[Math.round(bearingDeg(origin, hit.radar) / 45) % 8]
-  return t(`radar.toward.${point}`).replace('{distance}', distance)
-}
-
-function dirText(dir: string): string {
-  if (dir === 'creciente' || dir === 'decreciente') return t(`radar.dir.${dir}`)
-  return t('radar.dir.to').replace('{place}', dir)
-}
+import { viaParts, whereText } from './radar-list-logic'
 
 function part(cls: string, text: string): HTMLElement {
   const el = document.createElement('span')
@@ -30,28 +14,18 @@ function part(cls: string, text: string): HTMLElement {
 // With a PK the row reads "A-8 · PK 112 · sentido Bilbao"; the dots are drawn by
 // CSS so a part that wraps to a new line does not start with one.
 function renderVia(radar: Radar): HTMLElement {
-  if (radar.pk === undefined) return part('via', radar.via)
+  const { road, pk } = viaParts(radar)
+  if (!pk) return part('via', road)
   const via = document.createElement('span')
   via.className = 'radar-list__via radar-list__via--pk'
-  via.append(
-    part('road', radar.via),
-    ' ',
-    part('pk', t('radar.pk').replace('{pk}', formatPk(radar.pk))),
-  )
-  if (radar.dir) {
+  via.append(part('road', road), ' ', part('pk', pk.text))
+  if (pk.dir !== undefined) {
     const dir = document.createElement('span')
     dir.className = 'radar-list__dir'
-    dir.appendChild(part('dir-text', dirText(radar.dir)))
+    dir.appendChild(part('dir-text', pk.dir))
     via.append(' ', dir)
   }
   return via
-}
-
-export function radarAlertLabel(radar: Radar): string {
-  if (radar.limit === undefined) return t('radar.alert.body').replace('{via}', radar.via)
-  return t('radar.alert.bodyLimit')
-    .replace('{via}', radar.via)
-    .replace('{limit}', formatNumber(radar.limit))
 }
 
 // Shared radar list used by both the trip view and the map tab: a list of radar

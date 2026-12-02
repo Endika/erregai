@@ -2,9 +2,9 @@
 import { renderBandLegend, renderList } from '../src/ui/list'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { radarAlertLabel, renderRadarList } from '../src/ui/radar-list'
+import { renderRadarList } from '../src/ui/radar-list'
 import { setLocale, t } from '../src/i18n'
-import type { Radar, RadarHit } from '../src/core/radars'
+import type { RadarHit } from '../src/core/radars'
 import type { Station } from '../src/core/station'
 
 const s = (id: string, price: number): Station => ({
@@ -121,49 +121,6 @@ describe('renderRadarList', () => {
   const hit = (id: string, distanceKm: number): RadarHit =>
     ({ radar: { id, via: `N-${id}`, lat: 0, lon: 0 }, distanceKm }) as RadarHit
 
-  it('shows metres under a kilometre and kilometres from there on', () => {
-    setLocale('es')
-    const el = renderRadarList([hit('1', 0.42), hit('2', 1.26)], 'radar.list.title', 5)
-    const distances = [...el.querySelectorAll('.radar-list__distance')].map((d) => d.textContent)
-    expect(distances).toEqual(['420 m', '1,3 km'])
-  })
-  // Seven rows of "A-8" are only told apart by where each one lies from here.
-  it('says how far and toward which compass point each radar lies from the origin', () => {
-    setLocale('es')
-    const origin = { lat: 43, lon: -3 }
-    const at = (id: string, lat: number, lon: number, distanceKm: number): RadarHit =>
-      ({ radar: { id, via: 'A-8', lat, lon }, distanceKm }) as RadarHit
-    const el = renderRadarList(
-      [at('n', 43.02, -3, 2.2), at('se', 42.99, -2.985, 1.6), at('w', 43, -3.03, 2.5)],
-      'radar.nearby.title',
-      5,
-      origin,
-    )
-    const rows = [...el.querySelectorAll('.radar-list__row')].map((r) => [
-      r.querySelector('.radar-list__via')?.textContent,
-      r.querySelector('.radar-list__distance')?.textContent,
-    ])
-    expect(rows).toEqual([
-      ['A-8', '2,2 km al norte'],
-      ['A-8', '1,6 km al sureste'],
-      ['A-8', '2,5 km al oeste'],
-    ])
-  })
-
-  it("names the compass point in the reader's language", () => {
-    setLocale('eu')
-    const el = renderRadarList(
-      [{ radar: { id: 'e', via: 'A-8', lat: 43, lon: -2.97 }, distanceKm: 2.4 } as RadarHit],
-      'radar.nearby.title',
-      5,
-      { lat: 43, lon: -3 },
-    )
-    expect(el.querySelector('.radar-list__distance')?.textContent).toBe(
-      t('radar.toward.e').replace('{distance}', '2,4 km'),
-    )
-    setLocale('es')
-  })
-
   it('marks each row with the camera glyph the map uses for radars, hidden from readers', () => {
     const el = renderRadarList([hit('1', 0.42), hit('2', 1.26)], 'radar.list.title', 5)
     const rows = [...el.querySelectorAll('.radar-list__row')]
@@ -175,64 +132,39 @@ describe('renderRadarList', () => {
       expect(icon.querySelector('svg.map-glyph')).not.toBeNull()
     }
   })
+
+  it('lists the nearest rows up to the limit, with the distance and compass point of each', () => {
+    const el = renderRadarList([hit('1', 0.42), hit('2', 1.26), hit('3', 2)], undefined, 2, {
+      lat: 0.1,
+      lon: 0,
+    })
+    expect(el.querySelector('.radar-list__title')).toBeNull()
+    const rows = [...el.querySelectorAll('.radar-list__row')].map((r) => [
+      r.querySelector('.radar-list__via')?.textContent,
+      r.querySelector('.radar-list__distance')?.textContent,
+    ])
+    expect(rows).toEqual([
+      ['N-1', '420 m al sur'],
+      ['N-2', '1,3 km al sur'],
+    ])
+  })
+
+  it('draws road, PK and direction apart, the direction only along a PK', () => {
+    const radar = { id: 'x', via: 'A-8', lat: 0, lon: 0, pk: 112, dir: 'Bilbao', source: 'euskadi' }
+    const el = renderRadarList([{ radar, distanceKm: 1 } as RadarHit], 'radar.list.title', 5)
+    const text = (cls: string) => el.querySelector(`.radar-list__${cls}`)?.textContent
+    expect(text('title')).toBe(t('radar.list.title'))
+    expect(text('road')).toBe('A-8')
+    expect(text('pk')).toBe('PK 112')
+    expect(text('dir')).toBe('sentido Bilbao')
+    expect(text('via')).toBe('A-8 PK 112 sentido Bilbao')
+    const bare = renderRadarList([hit('1', 1)], undefined, 5)
+    expect(bare.querySelector('.radar-list__via--pk')).toBeNull()
+    expect(bare.querySelector('.radar-list__dir')).toBeNull()
+  })
 })
 
-describe('radar rows with a PK and a direction', () => {
-  const origin = { lat: 43, lon: -3 }
-  const row = (extra: Partial<Radar>) => {
-    const radar = { id: 'x', via: 'A-8', lat: 42.99, lon: -3.015, source: 'euskadi', ...extra }
-    const el = renderRadarList(
-      [{ radar, distanceKm: 1.6 } as RadarHit],
-      'radar.nearby.title',
-      5,
-      origin,
-    )
-    return el.querySelector('.radar-list__row')!
-  }
-  const text = (el: Element, cls: string) => el.querySelector(`.radar-list__${cls}`)?.textContent
-
-  beforeEach(() => setLocale('es'))
-
-  it('reads road, PK and direction, with the distance and bearing kept apart', () => {
-    const r = row({ pk: 112, dir: 'Bilbao' })
-    expect(text(r, 'road')).toBe('A-8')
-    expect(text(r, 'pk')).toBe('PK 112')
-    expect(text(r, 'dir')).toBe('sentido Bilbao')
-    expect(text(r, 'via')).toBe('A-8 PK 112 sentido Bilbao')
-    expect(text(r, 'distance')).toBe('1,6 km al suroeste')
-  })
-
-  it('says only road and PK when the source names no direction', () => {
-    const r = row({ pk: 445.35 })
-    expect(text(r, 'via')).toBe('A-8 PK 445,4')
-    expect(r.querySelector('.radar-list__dir')).toBeNull()
-  })
-
-  it("keeps today's row without a PK", () => {
-    const r = row({ dir: 'Bilbao' })
-    expect(text(r, 'via')).toBe('A-8')
-    expect(r.querySelector('.radar-list__via--pk')).toBeNull()
-    expect(r.querySelector('.radar-list__dir')).toBeNull()
-  })
-
-  it('names a direction along the PK', () => {
-    expect(text(row({ pk: 3.97, dir: 'creciente' }), 'dir')).toBe('sentido creciente')
-    expect(text(row({ pk: 3.97, dir: 'decreciente' }), 'dir')).toBe('sentido decreciente')
-  })
-
-  it('writes the PK with at most one decimal and no thousands separator', () => {
-    expect(text(row({ pk: 1106.18 }), 'pk')).toBe('PK 1106,2')
-    setLocale('en')
-    expect(text(row({ pk: 1106.18 }), 'pk')).toBe('km 1106.2')
-  })
-
-  it('in Basque, puts the destination first as Trafikoa does', () => {
-    setLocale('eu')
-    expect(text(row({ pk: 123.5, dir: 'Bilbao' }), 'dir')).toBe(
-      t('radar.dir.to').replace('{place}', 'Bilbao'),
-    )
-  })
-
+describe('radar row layout', () => {
   // One line when it fits; at 390px the direction drops below and only it is cut
   // short, with the separator dot clipped at the start of the line.
   it('never cuts the road or the PK, only the direction', () => {
@@ -254,26 +186,5 @@ describe('radar rows with a PK and a direction', () => {
     expect(rule('.radar-list__dir')).toMatch(/min-width: 0/)
     expect(rule('.radar-list__dir')).toMatch(/max-width: 100%/)
     expect(rule('.radar-list__dir-text')).toMatch(/text-overflow: ellipsis/)
-  })
-})
-
-describe('radarAlertLabel', () => {
-  const radar = (limit?: number): Radar => ({
-    id: 'r',
-    lat: 0,
-    lon: 0,
-    via: 'A-2',
-    source: 'catalunya',
-    ...(limit !== undefined && { limit }),
-  })
-
-  it('adds the speed limit when the source publishes one', () => {
-    setLocale('es')
-    expect(radarAlertLabel(radar(120))).toBe('Radar fijo en A-2 · 120 km/h')
-  })
-
-  it('keeps the plain label without one', () => {
-    setLocale('es')
-    expect(radarAlertLabel(radar())).toBe('Radar fijo en A-2')
   })
 })

@@ -39,7 +39,8 @@ import {
   slotId,
   type SlotAlert,
 } from './alert-slot-logic'
-import { radarAlertLabel, renderRadarList } from './radar-list'
+import { renderRadarList } from './radar-list'
+import { radarAlertLabel } from './radar-list-logic'
 import type { MapView } from './map'
 import type { Store } from '../app/store'
 import type { Announce } from './announcer'
