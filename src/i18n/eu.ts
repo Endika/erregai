@@ -167,13 +167,19 @@ export const eu: Record<string, string> = {
     'Egiaztatu gailuaren kokapena aktibatuta dagoela, eta saiatu berriro.',
   'error.load.title': 'Ezin izan dira prezioak kargatu',
   'error.load.offline': 'Ez dago Interneteko konexiorik; saiatu berriro estaldura duzunean.',
-  'error.load.server': 'Prezioen zerbitzuak ez du erantzuten; saiatu berriro minutu batzuk barru.',
+  'error.load.server':
+    'Ministerioaren zerbitzuak ez du erantzuten; saiatu berriro minutu batzuk barru.',
+  'error.load.network':
+    'Ezin izan dira prezioak deskargatu; egiaztatu konexioa eta saiatu berriro.',
   'status.cached.offline': 'Prezioak: {age} · konexiorik gabe',
   'status.cached.failed': 'Prezioak: {age} · ezin izan dira eguneratu',
+  'status.cached.serviceDown': 'Prezioak: {age} · Ministerioaren zerbitzuak ez du erantzuten',
   'age.minute': 'duela {n} min',
   'age.hour': 'duela {n} h',
   'age.day': 'duela {n} egun',
   'error.refreshFailed': 'Ezin izan da eguneratu; gordetako azken datuak erakusten dira',
+  'error.refreshServiceDown':
+    'Ministerioaren zerbitzuak ez du erantzuten; gordetako azken datuak erakusten dira',
   'error.storage':
     'Gailuaren biltegiratzea ez dago erabilgarri; datuak ez dira gordeko konexiorik gabe erabiltzeko',
 

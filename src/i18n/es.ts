@@ -166,13 +166,19 @@ export const es: Record<string, string> = {
     'Comprueba que la ubicación del dispositivo está activada y vuelve a intentarlo.',
   'error.load.title': 'No se han podido cargar los precios',
   'error.load.offline': 'No hay conexión a internet; vuelve a intentarlo cuando tengas cobertura.',
-  'error.load.server': 'El servicio de precios no responde; vuelve a intentarlo en unos minutos.',
+  'error.load.server':
+    'El servicio del Ministerio no responde; vuelve a intentarlo en unos minutos.',
+  'error.load.network':
+    'No se han podido descargar los precios; comprueba la conexión y vuelve a intentarlo.',
   'status.cached.offline': 'Precios de {age} · sin conexión',
   'status.cached.failed': 'Precios de {age} · no se han podido actualizar',
+  'status.cached.serviceDown': 'Precios de {age} · el servicio del Ministerio no responde',
   'age.minute': 'hace {n} min',
   'age.hour': 'hace {n} h',
   'age.day': 'hace {n} días',
   'error.refreshFailed': 'No se pudo actualizar; se muestran los últimos datos guardados',
+  'error.refreshServiceDown':
+    'El servicio del Ministerio no responde; se muestran los últimos datos guardados',
   'error.storage':
     'El almacenamiento del dispositivo no está disponible; los datos no se guardarán para usarlos sin conexión',
 

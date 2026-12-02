@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import { Store } from '../src/app/store'
 import { DEFAULT_SETTINGS, loadSettings } from '../src/app/settings'
 import { fetchProvince } from '../src/adapters/api'
+import { PriceServiceError } from '../src/adapters/price-service-error'
 import type { Kv, CacheEntry } from '../src/adapters/cache'
 import type { Station } from '../src/core/station'
 
@@ -90,6 +91,43 @@ describe('store.loadFor', () => {
     expect(store.state.error).toBeUndefined() // failure with cache present is not the no-data error
     expect(store.state.refreshError).toBe('offline') // but it is still reported
     expect(store.state.dataStoredAt).toBe(1000) // so the UI can say how old the prices are
+  })
+  it.each([
+    ['the service answering badly', new PriceServiceError('API 503'), true],
+    ['the connection', new Error('Failed to fetch'), false],
+  ])(
+    'tells a failure of %s from the other, over cached data or without it',
+    async (_n, err, down) => {
+      let failing = false
+      const fake = async () => {
+        if (failing) throw err
+        return { fecha: 'f1', stations: [stn('1')] }
+      }
+      const MADRID = { lat: 40.4168, lon: -3.7038 }
+      const empty = new Store({ fetchProvince: fake, kv: memKv(), now: () => 1000 })
+      failing = true
+      await empty.loadFor(MADRID)
+      expect([empty.state.error, empty.state.serviceDown]).toEqual([err.message, down])
+
+      const cached = new Store({ fetchProvince: fake, kv: memKv(), now: () => 1000 })
+      failing = false
+      await cached.loadFor(MADRID)
+      expect(cached.state.serviceDown).toBe(false)
+      failing = true
+      await cached.refresh()
+      expect([cached.state.refreshError, cached.state.serviceDown]).toEqual([err.message, down])
+      failing = false
+      await cached.refresh()
+      expect(cached.state.serviceDown).toBe(false)
+    },
+  )
+  it('does not blame the service when only some of the failures were its own', async () => {
+    const fake = async (id: string) => {
+      throw id === '28' ? new PriceServiceError('API 503') : new Error('Failed to fetch')
+    }
+    const store = new Store({ fetchProvince: fake, kv: memKv(), now: () => 1000 })
+    await store.ensureAround({ lat: 40.4168, lon: -3.7038 }, 1)
+    expect(store.state.serviceDown).toBe(false)
   })
   it('refresh() after a first load that failed with no cache retries that province', async () => {
     let online = false

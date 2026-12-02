@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import { fetchProvince } from '../src/adapters/api'
+import { PriceServiceError } from '../src/adapters/price-service-error'
 
 const fakeFetch = (body: unknown, ok = true): typeof fetch =>
   (async () => ({ ok, status: ok ? 200 : 500, json: async () => body })) as unknown as typeof fetch
@@ -39,9 +40,29 @@ describe('api', () => {
   })
   it('names the status and the province on an http error, even with a well-formed body', async () => {
     const body = { Fecha: '14/07/2026', ListaEESSPrecio: [] }
-    await expect(fetchProvince('28', fakeFetch(body, false))).rejects.toThrow(
-      'API 500 for province 28',
-    )
+    const err = await fetchProvince('28', fakeFetch(body, false)).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(PriceServiceError)
+    expect((err as Error).message).toBe('API 500 for province 28')
+  })
+  it('blames the service for a body that is not JSON, and only the service', async () => {
+    const notJson = (async () => ({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError('Unexpected token <')
+      },
+    })) as unknown as typeof fetch
+    const err = await fetchProvince('28', notJson).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(PriceServiceError)
+    expect((err as Error).message).toBe('response for province 28 is not JSON')
+  })
+  it('lets a network failure through as it came, not as a service error', async () => {
+    const down = new TypeError('Failed to fetch')
+    const err = await fetchProvince('28', (async () => {
+      throw down
+    }) as unknown as typeof fetch).catch((e: unknown) => e)
+    expect(err).toBe(down)
+    expect(err).not.toBeInstanceOf(PriceServiceError)
   })
   it.each([
     ['not an object', null],
@@ -51,9 +72,9 @@ describe('api', () => {
     ['an empty date', { Fecha: '', ListaEESSPrecio: [] }],
     ['a date that is not text', { Fecha: 20260714, ListaEESSPrecio: [] }],
   ])('rejects a payload with %s', async (_name, body) => {
-    await expect(fetchProvince('28', fakeFetch(body))).rejects.toThrow(
-      'unexpected response for province 28',
-    )
+    const err = await fetchProvince('28', fakeFetch(body)).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(PriceServiceError)
+    expect((err as Error).message).toBe('unexpected response for province 28')
   })
   it('drops a station with only one usable coordinate', async () => {
     const body = {
@@ -72,7 +93,9 @@ describe('api', () => {
       Fecha: '14/07/2026',
       ListaEESSPrecio: [{ IDEESS: '1', Lat: '40,0', Lon: '-3,0' }],
     }
-    await expect(fetchProvince('28', fakeFetch(body))).rejects.toThrow()
+    const err = await fetchProvince('28', fakeFetch(body)).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(PriceServiceError)
+    expect((err as Error).message).toBe('no usable station for province 28')
   })
   it('skips a station without IDEESS and keeps the rest', async () => {
     const body = {

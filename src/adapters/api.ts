@@ -1,3 +1,4 @@
+import { PriceServiceError } from './price-service-error'
 import { normalizeStation, type RawStation, type Station } from '../core/station'
 
 export type FetchFn = typeof fetch
@@ -10,9 +11,10 @@ export interface ProvinceResult {
 
 export async function fetchProvince(id: string, fetchFn: FetchFn = fetch): Promise<ProvinceResult> {
   const res = await fetchFn(`${API_BASE}/EstacionesTerrestres/FiltroProvincia/${id}`)
-  if (!res.ok) throw new Error(`API ${res.status} for province ${id}`)
-  const data: unknown = await res.json()
-  if (!isProvincePayload(data)) throw new Error(`unexpected response for province ${id}`)
+  if (!res.ok) throw new PriceServiceError(`API ${res.status} for province ${id}`)
+  const data = await readJson(res, id)
+  if (!isProvincePayload(data))
+    throw new PriceServiceError(`unexpected response for province ${id}`)
   const list = data.ListaEESSPrecio
   const stations = list
     .filter((raw) => raw['IDEESS'])
@@ -20,8 +22,16 @@ export async function fetchProvince(id: string, fetchFn: FetchFn = fetch): Promi
     .filter((s) => Number.isFinite(s.pos.lat) && Number.isFinite(s.pos.lon))
   // A stray station without id or coordinates is skipped, but losing all of them means the fields moved.
   if (list.length > 0 && stations.length === 0)
-    throw new Error(`no usable station for province ${id}`)
+    throw new PriceServiceError(`no usable station for province ${id}`)
   return { fecha: data.Fecha, stations }
+}
+
+async function readJson(res: Response, id: string): Promise<unknown> {
+  try {
+    return await res.json()
+  } catch {
+    throw new PriceServiceError(`response for province ${id} is not JSON`)
+  }
 }
 
 function isProvincePayload(

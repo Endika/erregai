@@ -167,13 +167,18 @@ export const ca: Record<string, string> = {
     'Comprova que la ubicació del dispositiu està activada i torna-ho a provar.',
   'error.load.title': "No s'han pogut carregar els preus",
   'error.load.offline': 'No hi ha connexió a internet; torna-ho a provar quan tinguis cobertura.',
-  'error.load.server': "El servei de preus no respon; torna-ho a provar d'aquí a uns minuts.",
+  'error.load.server': "El servei del Ministeri no respon; torna-ho a provar d'aquí a uns minuts.",
+  'error.load.network':
+    "No s'han pogut descarregar els preus; comprova la connexió i torna-ho a provar.",
   'status.cached.offline': 'Preus de {age} · sense connexió',
   'status.cached.failed': "Preus de {age} · no s'han pogut actualitzar",
+  'status.cached.serviceDown': 'Preus de {age} · el servei del Ministeri no respon',
   'age.minute': 'fa {n} min',
   'age.hour': 'fa {n} h',
   'age.day': 'fa {n} dies',
   'error.refreshFailed': "No s'ha pogut actualitzar; es mostren les últimes dades desades",
+  'error.refreshServiceDown':
+    'El servei del Ministeri no respon; es mostren les últimes dades desades',
   'error.storage':
     "L'emmagatzematge del dispositiu no està disponible; les dades no es desaran per a usar-les sense connexió",
 

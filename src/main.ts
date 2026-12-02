@@ -660,6 +660,7 @@ function render(): void {
       loading: state.loading,
       locating,
       error: state.error,
+      serviceDown: state.serviceDown,
       locationError,
     })
   let notice: ViewNotice | undefined
@@ -780,7 +781,7 @@ function render(): void {
     if (!desktop) viewEl.appendChild(readout)
     const noPrices = pricesUnavailable(state.error, state.stations.length)
     if (tripLoadFailed(noPrices, tripController.isActive, gpsDenied))
-      notice = { kind: 'loadFailed' }
+      notice = { kind: 'loadFailed', serviceDown: state.serviceDown }
     tripController.render(readout, tripController.currentUpdate, selectedId, {
       locationDenied: gpsDenied,
       pricesUnavailable: noPrices,

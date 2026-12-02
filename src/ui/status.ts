@@ -8,7 +8,7 @@ export type LocationProblem = 'denied' | 'unavailable'
 export type ViewNotice =
   | { kind: 'loading' }
   | { kind: 'empty'; radiusKm: number }
-  | { kind: 'loadFailed' }
+  | { kind: 'loadFailed'; serviceDown?: boolean }
   | { kind: 'location'; reason: LocationProblem }
 
 export interface ViewNoticeInput {
@@ -18,6 +18,7 @@ export interface ViewNoticeInput {
   loading: boolean
   locating: boolean
   error?: string
+  serviceDown?: boolean
   locationError?: LocationProblem
 }
 
@@ -29,7 +30,7 @@ export function viewNotice(input: ViewNoticeInput): ViewNotice | undefined {
   }
   if (input.nearby > 0) return undefined
   if (input.loading) return { kind: 'loading' }
-  if (input.error) return { kind: 'loadFailed' }
+  if (input.error) return { kind: 'loadFailed', serviceDown: input.serviceDown }
   return { kind: 'empty', radiusKm: input.radiusKm }
 }
 
@@ -47,11 +48,16 @@ export function viewNoticeText(notice: ViewNotice, offline: boolean): NoticeText
     case 'loadFailed':
       return {
         title: t('error.load.title'),
-        hint: t(offline ? 'error.load.offline' : 'error.load.server'),
+        hint: t(loadFailedHint(offline, notice.serviceDown)),
       }
     case 'location':
       return locationNoticeText(notice.reason)
   }
+}
+
+function loadFailedHint(offline: boolean, serviceDown?: boolean): string {
+  if (offline) return 'error.load.offline'
+  return serviceDown ? 'error.load.server' : 'error.load.network'
 }
 
 export function locationNoticeText(reason: LocationProblem): NoticeText {

@@ -2,6 +2,7 @@ import type { LatLon } from '../core/geo'
 import type { Station } from '../core/station'
 import type { ProvinceResult } from '../adapters/api'
 import { fetchProvince } from '../adapters/api'
+import { PriceServiceError } from '../adapters/price-service-error'
 import { peekProvince, putProvince, isFresh, type Kv, type CacheEntry } from '../adapters/cache'
 import { provinceFor, adjacentProvinces } from '../core/provinces'
 import { loadSettings, saveSettings, DEFAULT_SETTINGS, type Settings } from './settings'
@@ -14,12 +15,15 @@ export interface AppState {
   loading: boolean
   error?: string
   refreshError?: string
+  // Every failure of the last batch was the ministry's service answering badly, not the connection.
+  serviceDown?: boolean
   storageFailed?: boolean
   settings: Settings
 }
 
 interface ProvinceOutcome {
   fetchError?: string
+  serviceDown?: boolean
   storageFailed: boolean
 }
 
@@ -97,15 +101,20 @@ export class Store {
     let error: string | undefined
     let refreshError: string | undefined
     let storageFailed = false
+    let failures = 0
+    let serviceFailures = 0
     for (const id of ids) {
       const outcome = await this.ensureProvince(id, force)
       if (outcome.fetchError) {
+        failures++
+        if (outcome.serviceDown) serviceFailures++
         if (this.provinces.has(id)) refreshError = outcome.fetchError
         else error = outcome.fetchError
       }
       if (outcome.storageFailed) storageFailed = true
     }
-    this.current = { ...this.current, error, refreshError, storageFailed }
+    const serviceDown = failures > 0 && serviceFailures === failures
+    this.current = { ...this.current, error, refreshError, serviceDown, storageFailed }
   }
 
   private updateDataDate(): void {
@@ -140,7 +149,11 @@ export class Store {
         try {
           result = await this.deps.fetchProvince(id)
         } catch (err) {
-          return { fetchError: err instanceof Error ? err.message : String(err), storageFailed }
+          return {
+            fetchError: err instanceof Error ? err.message : String(err),
+            serviceDown: err instanceof PriceServiceError,
+            storageFailed,
+          }
         }
         const now = this.deps.now()
         let entry: CacheEntry

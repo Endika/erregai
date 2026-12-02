@@ -172,11 +172,11 @@ describe('connectivity', () => {
   const hint = (root: HTMLElement): string | null | undefined =>
     root.querySelector('.notice__hint')?.textContent
 
-  it('says the connection is gone, not the service, as soon as coverage drops', async () => {
+  it('says the connection is gone, not a failing download, as soon as coverage drops', async () => {
     mocks.getOnce.mockResolvedValue(BILBAO)
     mocks.fetchProvince.mockRejectedValue(new Error('Failed to fetch'))
     const root = await boot()
-    expect(hint(root)).toBe(t('error.load.server'))
+    expect(hint(root)).toBe(t('error.load.network'))
 
     online = false
     window.dispatchEvent(new Event('offline'))
@@ -195,7 +195,7 @@ describe('connectivity', () => {
     mocks.fetchProvince.mockResolvedValue({ fecha: '01/10/2026 08:00:00', stations: [] })
     online = true
     window.dispatchEvent(new Event('online'))
-    expect(hint(root)).toBe(t('error.load.server'))
+    expect(hint(root)).toBe(t('error.load.network'))
     window.dispatchEvent(new Event('online'))
     await vi.advanceTimersByTimeAsync(10_000)
 
