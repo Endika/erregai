@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.6](https://github.com/Endika/erregai/compare/v1.32.5...v1.32.6) (2026-12-02)
+
+
+### Bug Fixes
+
+* fetch prices from the ministry's new host ([599fb3d](https://github.com/Endika/erregai/commit/599fb3d4a3d6291c5012e5bf7cf3e1fa93dffe5c))
+
 ## [1.32.5](https://github.com/Endika/erregai/compare/v1.32.4...v1.32.5) (2026-12-02)
 
 
