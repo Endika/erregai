@@ -4,6 +4,7 @@ import type { ServiceKind } from '../core/services'
 // blob, while a 2 px outline still reads as a pump, a camera or a fork.
 export type Glyph = 'fuel' | 'camera' | 'cutlery' | 'cup' | 'shop' | 'frame' | 'pin' | 'clock'
 
+// Stryker disable StringLiteral: SVG path data only draws the glyph
 const PATHS: Record<Glyph, string> = {
   fuel: 'M7 21V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v16M5 21h12M9 7h4M15 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0v-5',
   camera:
@@ -15,6 +16,7 @@ const PATHS: Record<Glyph, string> = {
   pin: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 7.5a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',
   clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7.5V12l3 2',
 }
+// Stryker restore StringLiteral
 
 const SERVICE_GLYPH_PRIORITY: readonly (readonly [ServiceKind, Glyph])[] = [
   ['restaurant', 'cutlery'],

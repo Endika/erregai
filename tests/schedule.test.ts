@@ -52,6 +52,22 @@ describe('parseSchedule', () => {
     expect(parseSchedule('L: 08:00-24:00')![0].to).toBe(1440)
   })
 
+  it('tolerates spacing around dashes, commas and the colon', () => {
+    const days = (raw: string) => parseSchedule(raw)![0].days
+    expect(days('L, M-X: 08:00-14:00')).toEqual([0, 1, 2])
+    expect(days('L, M - X: 08:00-14:00')).toEqual([0, 1, 2])
+    expect(parseSchedule('L:08:00-10:00')).toHaveLength(1)
+    expect(parseSchedule('L:  08:00-10:00')).toHaveLength(1)
+    expect(parseSchedule('L-V: 08:00 - 14:00')).toHaveLength(1)
+  })
+
+  it.each(['xx L: 24H', 'L: 24H\nxx', 'L: x08:00-10:00', 'L, M-1: 08:00-10:00'])(
+    'rejects %j',
+    (raw) => {
+      expect(parseSchedule(raw)).toBeUndefined()
+    },
+  )
+
   it('accepts a trailing or blank segment but not an empty schedule', () => {
     expect(parseSchedule('L-V: 08:00-10:00;')).toHaveLength(1)
     expect(parseSchedule('L-V: 08:00-10:00; ')).toHaveLength(1)
@@ -238,6 +254,13 @@ describe('parseOsmHours', () => {
     expect(parseOsmHours('07:00-12:00;')).toHaveLength(1)
     expect(parseOsmHours('07:00-12:00; ')).toHaveLength(1)
     expect(parseOsmHours('Mo 07:00-12:00; ; Tu 08:00-10:00')).toHaveLength(2)
+  })
+
+  it('tolerates spacing around dashes and between the days and the times', () => {
+    expect(parseOsmHours('Mo, Tu - Fr 08:00-12:00')![0].days).toEqual([0, 1, 2, 3, 4])
+    expect(parseOsmHours('Mo-Fr  08:00-10:00')).toHaveLength(1)
+    expect(parseOsmHours('Tu 08:00-10:00; Su  off')).toHaveLength(1)
+    expect(parseOsmHours('Mo 08:00 - 10:00')).toHaveLength(1)
   })
 
   it('keeps the other segments when one is a closure', () => {
