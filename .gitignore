@@ -5,3 +5,5 @@ dist/
 
 # Local raw source files the data scripts fall back to; never committed
 data/raw/
+.stryker-tmp/
+reports/
