@@ -1,5 +1,6 @@
-import { searchPlaces, type Place } from '../core/places'
+import type { Place } from '../core/places'
 import { t } from '../i18n'
+import { placeStripText, searchPlaceList } from './place-search-logic'
 
 export interface PlaceSearchOptions {
   load: () => Promise<readonly Place[]>
@@ -54,8 +55,8 @@ export function renderPlaceSearch({
   let hits: Place[] = []
 
   const update = (): void => {
-    const q = input.value.trim()
-    hits = searchPlaces(q, places)
+    const result = searchPlaceList(input.value, places)
+    hits = result.hits
     results.replaceChildren(
       ...hits.map((place) => {
         const item = document.createElement('li')
@@ -75,8 +76,7 @@ export function renderPlaceSearch({
       }),
     )
     results.hidden = hits.length === 0
-    const none = places.length > 0 && hits.length === 0 && q.length >= 2
-    status.textContent = none ? t('place.search.none').replace('{query}', q) : ''
+    status.textContent = result.status
   }
 
   input.addEventListener('input', () => {
@@ -112,7 +112,7 @@ export function renderPlaceStrip({ name, onUseGps }: PlaceStripOptions): HTMLEle
   strip.className = 'place-strip'
   const text = document.createElement('p')
   text.className = 'place-strip__text'
-  const [before, after = ''] = t('place.manual').split('{place}')
+  const { before, after } = placeStripText()
   const strong = document.createElement('strong')
   strong.textContent = name
   text.append(before, strong, after)
