@@ -43,6 +43,20 @@ describe('searchPlaces', () => {
     expect(names('valencia')).toEqual(['Valencia', 'Valencia de Don Juan'])
   })
 
+  it('puts an exact name before longer names with more stations, and ties go to the busier one', () => {
+    const gandia = [place('Gandia Alta', 5), place('Gandia', 3), place('Gandia Playa', 9)]
+    expect(searchPlaces('gand', gandia).map((p) => p.name)).toEqual([
+      'Gandia Playa',
+      'Gandia Alta',
+      'Gandia',
+    ])
+    expect(searchPlaces('gandia', gandia).map((p) => p.name)).toEqual([
+      'Gandia',
+      'Gandia Playa',
+      'Gandia Alta',
+    ])
+  })
+
   it('waits for two letters and caps the suggestions', () => {
     expect(names('v')).toEqual([])
     expect(searchPlaces('a', PLACES)).toEqual([])
@@ -51,6 +65,12 @@ describe('searchPlaces', () => {
 
   it('normalizes punctuation and spacing in the query', () => {
     expect(normalizeQuery('  Donostia–San   Sebastián ')).toBe('donostia san sebastian')
+  })
+
+  it('leaves the province empty when its index is unknown', () => {
+    expect(placesFromRows([['Bilbao', 7, 43.257, -2.924, 10]], ['Araba/Álava'])[0].province).toBe(
+      '',
+    )
   })
 
   it('reads the compact rows the generator writes', () => {

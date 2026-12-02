@@ -82,6 +82,7 @@ export function stationBand(
   // Ties and a skewed set can put a tercile on the wrong side of the average;
   // the band never contradicts the difference printed beside it.
   const cents = centsFromAverage(price, reference)
+  // Stryker disable next-line ConditionalExpression: comparing undefined is false, so the guard only narrows the type
   if (cents === undefined) return band
   if ((band === 'cheap' && cents >= 0) || (band === 'expensive' && cents <= 0)) return 'mid'
   return band
@@ -99,6 +100,14 @@ export function centsFromAverage(
   return rounded === 0 ? 0 : Math.sign(cents) * rounded
 }
 
+// A station that does not sell the fuel sorts after every one that does.
+export function comparePrice(a: number | undefined, b: number | undefined): number {
+  if (a === undefined && b === undefined) return 0
+  if (a === undefined) return 1
+  if (b === undefined) return -1
+  return a - b
+}
+
 export function sortStations(
   stations: Station[],
   fuel: FuelId,
@@ -107,11 +116,6 @@ export function sortStations(
 ): Station[] {
   return [...stations].sort((a, b) => {
     if (key === 'distance') return haversineKm(origin, a.pos) - haversineKm(origin, b.pos)
-    const pa = priceOf(a, fuel),
-      pb = priceOf(b, fuel)
-    if (pa === undefined && pb === undefined) return 0
-    if (pa === undefined) return 1
-    if (pb === undefined) return -1
-    return pa - pb
+    return comparePrice(priceOf(a, fuel), priceOf(b, fuel))
   })
 }

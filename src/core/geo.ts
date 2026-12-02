@@ -22,6 +22,7 @@ export function bearingDeg(from: LatLon, to: LatLon): number {
 
 export function angularDelta(a: number, b: number): number {
   const d = Math.abs(a - b) % 360
+  // Stryker disable next-line EqualityOperator: at exactly 180 both branches give 180
   return d > 180 ? 360 - d : d
 }
 

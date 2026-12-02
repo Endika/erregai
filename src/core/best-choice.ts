@@ -65,7 +65,7 @@ export function bestChoice(
     (nearest.price - c.price) * tankLitres - detourCost(c.distanceKm - nearest.distanceKm, c.price)
   let best: Candidate = nearest
   let bestSaving = 0
-  for (const c of candidates.slice(1)) {
+  for (const c of candidates) {
     const saving = netSaving(c)
     // Already sorted by distance, so a tie to the cent stays with the nearer one.
     if (cents(saving) > cents(bestSaving)) {
