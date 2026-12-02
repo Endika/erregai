@@ -1,16 +1,13 @@
 import type { ScheduleStatus } from '../core/schedule'
 
+const LABEL_KEYS: Partial<Record<ScheduleStatus, string>> = {
+  open: 'schedule.open',
+  closed: 'schedule.closed',
+  'closing-soon': 'schedule.closingSoon',
+}
+
 export function scheduleLabelKey(status: ScheduleStatus): string | undefined {
-  switch (status) {
-    case 'open':
-      return 'schedule.open'
-    case 'closed':
-      return 'schedule.closed'
-    case 'closing-soon':
-      return 'schedule.closingSoon'
-    default:
-      return undefined
-  }
+  return LABEL_KEYS[status]
 }
 
 // Only the states worth interrupting for: more than half the feed is 24 h, so

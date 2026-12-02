@@ -14,7 +14,10 @@ export function searchPlaceList(rawQuery: string, places: readonly Place[]): Pla
   return { hits, status: none ? t('place.search.none').replace('{query}', query) : '' }
 }
 
+const PLACE = '{place}'
+
 export function placeStripText(): { before: string; after: string } {
-  const [before, after = ''] = t('place.manual').split('{place}')
-  return { before, after }
+  const text = t('place.manual')
+  const at = text.indexOf(PLACE)
+  return { before: text.slice(0, at), after: text.slice(at + PLACE.length) }
 }
