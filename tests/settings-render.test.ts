@@ -104,16 +104,6 @@ describe('renderSettings', () => {
     expect(partials).toContainEqual({ alertVibrate: false })
   })
 
-  it('labels whole-kilometre distance options without a trailing decimal', () => {
-    setLocale('es')
-    const el = document.createElement('div')
-    renderSettings(el, DEFAULT_SETTINGS, () => {})
-    const labels = [...el.querySelectorAll('[data-field="radarAlertDistanceM"] option')].map(
-      (o) => o.textContent,
-    )
-    expect(labels).toEqual(['300 m', '500 m', '800 m', '1 km', '1,5 km'])
-  })
-
   it('offers the radius as fixed choices within what one province load can fill', () => {
     setLocale('es')
     const el = document.createElement('div')
@@ -154,15 +144,6 @@ describe('renderSettings', () => {
     tank.value = '70'
     tank.dispatchEvent(new Event('change'))
     expect(partials).toEqual([{ tankLitres: 70 }])
-  })
-
-  it('shows a radius saved before the choices existed instead of silently picking another', () => {
-    setLocale('es')
-    const el = document.createElement('div')
-    renderSettings(el, { ...DEFAULT_SETTINGS, radiusKm: 500 }, () => {})
-    const radius = el.querySelector<HTMLSelectElement>('[data-field="radiusKm"]')!
-    expect(radius.value).toBe('500')
-    expect([...radius.options].map((o) => o.value)).toEqual(['5', '10', '15', '25', '50', '500'])
   })
 
   it('explains all three price colours in the legend', () => {

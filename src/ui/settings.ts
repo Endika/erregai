@@ -1,8 +1,9 @@
 import type { FuelAlertMode, Settings, Theme } from '../app/settings'
 import { getLocale, LOCALE_ORDER, t, type Locale } from '../i18n'
-import { formatDistance, formatNumber, formatPercent } from '../i18n/format'
+import { formatPercent } from '../i18n/format'
 import { playRadarBeep, playFuelChime, unlockAudio } from '../adapters/audio'
 import { vibrateRadar, vibrateFuel } from '../adapters/vibrate'
+import { metersOptions, numberOptions, type SelectOption } from './settings-logic'
 
 const THEMES: readonly Theme[] = ['light', 'system', 'dark']
 const RADAR_DISTANCES_M: readonly number[] = [300, 500, 800, 1000, 1500]
@@ -22,11 +23,6 @@ const LOCALE_LABELS: Record<Locale, string> = {
   eu: 'Euskara',
   va: 'Valencià',
   gl: 'Galego',
-}
-
-interface SelectOption {
-  value: string
-  label: string
 }
 
 function field(labelText: string, control: HTMLElement): HTMLLabelElement {
@@ -134,20 +130,6 @@ function section(titleText: string, fields: readonly HTMLElement[]): HTMLElement
   title.textContent = titleText
   section.append(title, ...fields)
   return section
-}
-
-// A value saved before the fixed choices existed stays listed, so the control
-// shows what the app is actually using until the user picks another.
-function numberOptions(choices: readonly number[], current: number, unit: string): SelectOption[] {
-  const values = choices.includes(current) ? choices : [...choices, current].sort((a, b) => a - b)
-  return values.map((n) => ({ value: String(n), label: `${formatNumber(n)} ${unit}` }))
-}
-
-function metersOptions(values: readonly number[]): SelectOption[] {
-  return values.map((m) => ({
-    value: String(m),
-    label: m % 1000 === 0 ? `${formatNumber(m / 1000)} km` : formatDistance(m / 1000),
-  }))
 }
 
 export function renderSettings(
