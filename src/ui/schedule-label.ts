@@ -8,7 +8,7 @@ export function scheduleLabelKey(status: ScheduleStatus): string | undefined {
       return 'schedule.closed'
     case 'closing-soon':
       return 'schedule.closingSoon'
-    case 'unknown':
+    default:
       return undefined
   }
 }
