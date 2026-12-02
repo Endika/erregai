@@ -34,6 +34,44 @@ describe('parseSchedule', () => {
     }
   })
 
+  it('reads the days as sorted indexes, wrapping the week and tolerating spaces and case', () => {
+    const days = (raw: string) => parseSchedule(raw)![0].days
+    expect(days('S-L: 08:00-10:00')).toEqual([0, 5, 6])
+    expect(days('D-L: 08:00-10:00')).toEqual([0, 6])
+    expect(days('M-V: 08:00-10:00')).toEqual([1, 2, 3, 4])
+    expect(days('l - v : 08:00-10:00')).toEqual([0, 1, 2, 3, 4])
+    expect(days('V , L: 08:00-10:00')).toEqual([0, 4])
+  })
+
+  it('reads the times, with a single H24 range, a second range and stray whitespace', () => {
+    expect(parseSchedule('L-D: 24H')![0]).toMatchObject({ from: 0, to: 1440 })
+    expect(parseSchedule('L: 08:00-10:00 y 16:00-18:30 ')!.map((r) => [r.from, r.to])).toEqual([
+      [480, 600],
+      [960, 1110],
+    ])
+    expect(parseSchedule('L: 08:00-24:00')![0].to).toBe(1440)
+  })
+
+  it('accepts a trailing or blank segment but not an empty schedule', () => {
+    expect(parseSchedule('L-V: 08:00-10:00;')).toHaveLength(1)
+    expect(parseSchedule('L-V: 08:00-10:00; ')).toHaveLength(1)
+    expect(parseSchedule(';')).toBeUndefined()
+  })
+
+  it.each([
+    'L: 24HX',
+    'L: X24H',
+    'L: 25:00-10:00',
+    'L: 10:00-25:00',
+    'L: 10:60-12:00',
+    'L: 10:00-12:75',
+    'L: 24:01-12:00',
+    'L: 08:00-10:00 y',
+    'L: 08:00-10:00 y 16:00',
+  ])('rejects %s', (raw) => {
+    expect(parseSchedule(raw)).toBeUndefined()
+  })
+
   it('rejects the whole schedule when any single segment is unparseable', () => {
     expect(parseSchedule('L-V: 06:00-22:00; S-D: cuando toque')).toBeUndefined()
   })
@@ -82,6 +120,53 @@ describe('scheduleStatus', () => {
   it('reports unknown for a single day marked 24H, which is bad data rather than a Monday-only station', () => {
     expect(status('L: 24H', at(MON, 12))).toBe('unknown')
     expect(status('L: 24H', at(WED, 12))).toBe('unknown')
+  })
+
+  it('trusts a single day that is not all day, or that has one more range beside the 24H', () => {
+    expect(status('L: 00:00-10:00', at(MON, 5))).toBe('open')
+    expect(status('L: 08:00-24:00', at(MON, 12))).toBe('open')
+    expect(status('L: 24H y 08:00-10:00', at(MON, 12))).toBe('open')
+  })
+
+  it('includes the minute a range opens and excludes the one it closes', () => {
+    expect(status('L-D: 06:00-22:00', at(WED, 5, 59))).toBe('closed')
+    expect(status('L-D: 06:00-22:00', at(WED, 6))).toBe('open')
+    expect(status('L-D: 06:00-22:00', at(WED, 21, 59))).toBe('closing-soon')
+    expect(status('L-D: 06:00-22:00', at(WED, 22))).toBe('closed')
+  })
+
+  it('is closing soon only below an hour to go', () => {
+    expect(status('L-D: 06:00-22:00', at(WED, 21, 1))).toBe('closing-soon')
+    expect(status('L-D: 06:00-22:00', at(WED, 21))).toBe('open')
+  })
+
+  it('treats a range whose end equals its start as the whole day', () => {
+    expect(status('L-D: 08:00-08:00', at(WED, 12))).toBe('open')
+  })
+
+  it('has no opinion on an empty range', () => {
+    expect(status('L-V: 24:00-00:00', at(WED, 12))).toBe('unknown')
+  })
+
+  it('merges ranges that overlap or touch before judging the closing time', () => {
+    expect(status('L-D: 08:00-12:00 y 10:00-14:00', at(WED, 11, 30))).toBe('open')
+    expect(status('L-D: 08:00-12:00 y 12:00-14:00', at(WED, 11, 30))).toBe('open')
+    expect(status('L-D: 08:00-18:00 y 10:00-12:00', at(WED, 14))).toBe('open')
+  })
+
+  it('carries Sunday night into Monday when judging the closing time', () => {
+    expect(status('D: 22:00-00:30', at(SUN, 22, 30))).toBe('open')
+    expect(status('D: 22:00-00:30', at(SUN, 23))).toBe('open')
+    expect(status('D: 22:00-00:30', at(SUN, 23, 45))).toBe('closing-soon')
+    expect(status('D: 22:00-00:30', at(MON, 0, 15))).toBe('closing-soon')
+  })
+
+  it('does not carry the end of Sunday into a Monday that opens later', () => {
+    expect(status('D: 22:00-24:00; L: 08:00-10:00', at(SUN, 23, 30))).toBe('closing-soon')
+  })
+
+  it('does not add Monday morning to a block that ends before the week does', () => {
+    expect(status('L-D: 00:00-02:00', at(TUE, 1, 30))).toBe('closing-soon')
   })
 
   it('reports unknown when there is nothing to go on', () => {
@@ -138,6 +223,42 @@ describe('parseOsmHours', () => {
     expect(osmStatus('Tu-Su 07:00-00:30', at(WED, 0, 15))).toBe('closing-soon')
     expect(osmStatus('Tu-Su 07:00-00:30', at(WED, 22))).toBe('open')
     expect(osmStatus('Tu-Su 07:00-00:30', at(MON, 12))).toBe('closed')
+  })
+
+  it('reads days with spaces, in any case, and several ranges after a comma and a space', () => {
+    expect(parseOsmHours('mo - fr , Su 07:00-12:00, 14:00-18:00')!.map((r) => r.days)).toEqual([
+      [0, 1, 2, 3, 4, 6],
+      [0, 1, 2, 3, 4, 6],
+    ])
+    expect(parseOsmHours('Mo-Fr 07:00-12:00, 14:00-18:00')).toHaveLength(2)
+  })
+
+  it('takes a whole week from a bare time range and ignores surrounding blanks', () => {
+    expect(parseOsmHours(' 24/7 ')![0].days).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(parseOsmHours('07:00-12:00;')).toHaveLength(1)
+    expect(parseOsmHours('07:00-12:00; ')).toHaveLength(1)
+  })
+
+  it('keeps the other segments when one is a closure', () => {
+    expect(parseOsmHours('Tu 08:00-10:00; Su off')).toHaveLength(1)
+  })
+
+  it.each([
+    'x24/7',
+    '24/7x',
+    'Xx 10:00-12:00',
+    'Mo-Xx 10:00-12:00',
+    'Tu 08:00-10:00; PH-Mo 10:00-12:00',
+    'PH 10:00-12:00',
+    'Su off',
+    'Mo 07:00-12:00 off; Tu 08:00-10:00',
+    'Tu 08:00-10:00; Mo off-ish',
+    'Mo 25:00-10:00',
+    'Mo 10:00-25:00',
+    'Mo 10:00-12:00\nTu 10:00-12:00',
+    ';',
+  ])('refuses %j', (raw) => {
+    expect(parseOsmHours(raw)).toBeUndefined()
   })
 
   it('refuses syntax it cannot model instead of guessing', () => {
