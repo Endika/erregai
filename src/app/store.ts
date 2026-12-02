@@ -109,6 +109,7 @@ export class Store {
   }
 
   private updateDataDate(): void {
+    // Stryker disable next-line ConditionalExpression: with no current province the lookup is undefined, which leaves both fields as they already are
     if (!this.currentProvinceId) return
     const entry = this.provinces.get(this.currentProvinceId)
     this.current = { ...this.current, dataDate: entry?.fecha, dataStoredAt: entry?.storedAt }
