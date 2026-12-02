@@ -1,49 +1,5 @@
 import { t } from '../i18n'
-import { formatDistance, formatPrice } from '../i18n/format'
-import type { FuelId } from '../core/fuels'
-
-export type AlertKind = 'radar' | 'cheapest' | 'fuel'
-
-export interface SlotAlert {
-  kind: AlertKind
-  key: string
-  label: string
-  // The radar or station behind the alert; the key changes on every fix, this does not.
-  id?: string
-  // Where the key opens with a station's name, the part that may be cut short.
-  brand?: string
-}
-
-export interface AlertSlot {
-  primary: SlotAlert
-  more: SlotAlert[]
-}
-
-const PRIORITY: readonly AlertKind[] = ['radar', 'cheapest', 'fuel']
-
-// One alert gets the slot; a hazard always outranks a price.
-export function composeSlot(alerts: readonly SlotAlert[]): AlertSlot | undefined {
-  const ranked = [...alerts].sort((a, b) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind))
-  const [primary, ...more] = ranked
-  return primary ? { primary, more } : undefined
-}
-
-export function radarKey(km: number): string {
-  return `${t('trip.slot.radar')} · ${formatDistance(km)}`
-}
-
-export function cheapestLabel(fuel: FuelId): string {
-  return t('trip.cheapestAhead').replace('{fuel}', t(`fuel.${fuel}`))
-}
-
-export function fuelKey(brand: string, price: number, km: number): string {
-  return `${brand} ${formatPrice(price)} · ${formatDistance(km)}`
-}
-
-// Which alert leads the slot: the same radar drawing nearer is not a new alert.
-export function slotId(slot: AlertSlot | undefined): string {
-  return slot ? `${slot.primary.kind}:${slot.primary.id ?? slot.primary.key}` : ''
-}
+import { splitKey, type AlertSlot, type SlotAlert } from './alert-slot-logic'
 
 // The slot keeps its height with or without an alert, so nothing below it moves
 // when one comes or goes; a new alert fades in where the last one was.
@@ -99,18 +55,17 @@ export function renderSlot(slot: AlertSlot): HTMLElement {
   return wrap
 }
 
-// A long station name is cut on its own, so price and distance always show.
 function appendKey(parent: HTMLElement, alert: SlotAlert, brandClass: string): void {
-  const { key, brand } = alert
-  if (!brand || !key.startsWith(`${brand} `)) {
-    parent.append(key)
+  const parts = splitKey(alert)
+  if (!parts) {
+    parent.append(alert.key)
     return
   }
   const name = document.createElement('span')
   name.className = brandClass
-  name.textContent = brand
+  name.textContent = parts.brand
   const rest = document.createElement('span')
   rest.className = 'trip-view__key-rest'
-  rest.textContent = key.slice(brand.length + 1)
+  rest.textContent = parts.rest
   parent.append(name, ' ', rest)
 }
