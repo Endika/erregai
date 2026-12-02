@@ -27,3 +27,13 @@ export const COMMON_FUELS: readonly FuelId[] = [
   'gasolina98',
   'gasoleoPremium',
 ] as const
+
+// The fuels the quick picker leaves under "other", in catalogue order.
+export function otherFuels(): FuelId[] {
+  return FUELS.map((f) => f.id).filter((id) => !COMMON_FUELS.includes(id))
+}
+
+// What the "other" select shows for the chosen fuel: nothing when a common one is chosen.
+export function otherFuelValue(current: FuelId): FuelId | '' {
+  return COMMON_FUELS.includes(current) ? '' : current
+}

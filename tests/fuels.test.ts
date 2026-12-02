@@ -1,4 +1,4 @@
-import { FUELS, DEFAULT_FUEL } from '../src/core/fuels'
+import { FUELS, DEFAULT_FUEL, otherFuels, otherFuelValue } from '../src/core/fuels'
 describe('fuels', () => {
   it('maps gasoleoA to the API key', () => {
     const f = FUELS.find((x) => x.id === 'gasoleoA')!
@@ -11,5 +11,13 @@ describe('fuels', () => {
     const ids = FUELS.map((f) => f.id)
     expect(new Set(ids).size).toBe(ids.length)
     expect(FUELS.every((f) => f.i18nKey.length > 0)).toBe(true)
+  })
+  it('lists the fuels outside the quick picker in catalogue order', () => {
+    expect(otherFuels()).toEqual(['gasoleoB', 'glp', 'gnc', 'gnl'])
+  })
+  it('shows an uncommon fuel in the other select and nothing for a common one', () => {
+    expect(otherFuelValue('glp')).toBe('glp')
+    expect(otherFuelValue('gasoleoA')).toBe('')
+    expect(otherFuelValue('gasolina95')).toBe('')
   })
 })
