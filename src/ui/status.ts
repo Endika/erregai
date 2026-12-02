@@ -50,10 +50,14 @@ export function viewNoticeText(notice: ViewNotice, offline: boolean): NoticeText
         hint: t(offline ? 'error.load.offline' : 'error.load.server'),
       }
     case 'location':
-      return notice.reason === 'denied'
-        ? { title: t('error.location.denied'), hint: t('error.location.deniedHint') }
-        : { title: t('error.location.unavailable'), hint: t('error.location.unavailableHint') }
+      return locationNoticeText(notice.reason)
   }
+}
+
+export function locationNoticeText(reason: LocationProblem): NoticeText {
+  return reason === 'denied'
+    ? { title: t('error.location.denied'), hint: t('error.location.deniedHint') }
+    : { title: t('error.location.unavailable'), hint: t('error.location.unavailableHint') }
 }
 
 export function joinNotice({ title, hint }: NoticeText): string {

@@ -58,6 +58,12 @@ describe('statusBanner', () => {
       tone: 'notice',
     })
   })
+  it('an unavailable location is told apart from a denied one', () => {
+    expect(statusBanner(state({}), { ...ctx, locationError: 'unavailable' })).toEqual({
+      text: `${t('error.location.unavailable')}. ${t('error.location.unavailableHint')}`,
+      tone: 'notice',
+    })
+  })
   it('errors the view already shows inline are not repeated in the banner', () => {
     expect(
       statusBanner(state({ error: 'boom' }), { ...ctx, locationError: 'denied', inline: true }),
