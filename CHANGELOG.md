@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.0](https://github.com/Endika/erregai/compare/v1.32.6...v1.33.0) (2026-12-02)
+
+
+### Features
+
+* tell a failing ministry service apart from a lost connection ([6f01bf9](https://github.com/Endika/erregai/commit/6f01bf990754950a2cbfd0727d9db799532ba311))
+
 ## [1.32.6](https://github.com/Endika/erregai/compare/v1.32.5...v1.32.6) (2026-12-02)
 
 
