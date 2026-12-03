@@ -1,5 +1,4 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["stryker/**"],
-  "ignoreDependencies": ["@commitlint/cli"]
+  "ignore": ["stryker/**"]
 }
