@@ -7,37 +7,16 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-      - id: deploy
-        continue-on-error: true
-        uses: actions/deploy-pages@v5
-      # Pages sometimes cannot see the artifact just uploaded; a rerun would upload a second one.
-      - if: steps.deploy.outcome == 'failure'
-        run: sleep 60
-      - id: deploy_retry
-        if: steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v5
+  deploy:
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: Endika/.github/.github/workflows/web-deploy.yml@v1
+    secrets: inherit
