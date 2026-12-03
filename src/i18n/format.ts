@@ -128,7 +128,7 @@ export function rowAverageDelta(cents: number, locale: Locale = getLocale()): st
 
 // Spelled out for a screen reader, which would read "cént." as a stray word.
 // Every app locale has one plural form at exactly 1 and another for the rest.
-export function spokenAverageDelta(cents: number, locale: Locale = getLocale()): string {
+function spokenAverageDelta(cents: number, locale: Locale = getLocale()): string {
   if (cents === 0) return t('list.atAverage', locale)
   // Stryker disable next-line EqualityOperator: zero returned above, so < and <= agree
   const side = cents < 0 ? 'below' : 'above'

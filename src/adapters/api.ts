@@ -2,8 +2,7 @@ import { PriceServiceError } from './price-service-error'
 import { normalizeStation, type RawStation, type Station } from '../core/station'
 
 export type FetchFn = typeof fetch
-export const API_BASE =
-  'https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes'
+const API_BASE = 'https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes'
 export interface ProvinceResult {
   fecha: string
   stations: Station[]

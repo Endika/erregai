@@ -2,7 +2,7 @@ import { t } from '../i18n'
 import { formatDistance, formatPrice } from '../i18n/format'
 import type { FuelId } from '../core/fuels'
 
-export type AlertKind = 'radar' | 'cheapest' | 'fuel'
+type AlertKind = 'radar' | 'cheapest' | 'fuel'
 
 export interface SlotAlert {
   kind: AlertKind

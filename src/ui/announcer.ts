@@ -1,4 +1,4 @@
-export type Politeness = 'polite' | 'assertive'
+type Politeness = 'polite' | 'assertive'
 export type Announce = (text: string, politeness: Politeness) => void
 
 // Enough to cover the alerts one GPS fix can raise at once.

@@ -18,7 +18,7 @@ const MAX_POI_DISTANCE_KM = 0.6
 
 const KIND_ORDER = ['fuel', 'restaurant', 'cafe', 'fast_food', 'shop', 'toilets']
 
-export function centreOf(element) {
+function centreOf(element) {
   if (element.center) return { lat: element.center.lat, lon: element.center.lon }
   if (typeof element.lat === 'number') return { lat: element.lat, lon: element.lon }
   return undefined
@@ -97,7 +97,10 @@ export function normalizeServiceAreas(areaElements, poiElements) {
     let nearestKm = Infinity
     for (const area of areas) {
       const km = roughKm(centre, area)
-      if (km < nearestKm) { nearestKm = km; nearest = area }
+      if (km < nearestKm) {
+        nearestKm = km
+        nearest = area
+      }
     }
     if (!nearest || nearestKm > MAX_POI_DISTANCE_KM) continue
 
@@ -109,12 +112,12 @@ export function normalizeServiceAreas(areaElements, poiElements) {
   }
 
   return areas
-    .map(area => ({
+    .map((area) => ({
       id: area.id,
       lat: area.lat,
       lon: area.lon,
       name: area.name,
-      services: KIND_ORDER.filter(kind => area.kinds.has(kind)),
+      services: KIND_ORDER.filter((kind) => area.kinds.has(kind)),
       hours: area.hours,
     }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
