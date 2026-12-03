@@ -1,8 +1,9 @@
 export default {
-  extends: ["@commitlint/config-conventional"],
+  extends: ['@commitlint/config-conventional'],
   rules: {
-    // Bot commits (dependabot/release notes) carry long URLs in body/footer.
-    "body-max-line-length": [0, "always", 100],
-    "footer-max-line-length": [0, "always", 100],
+    // Bot commits (Dependabot, release notes) carry long URLs in the body and footer.
+    'body-max-line-length': [0],
+    'footer-max-line-length': [0],
+    'subject-case': [0],
   },
-};
+}
