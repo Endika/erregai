@@ -26,7 +26,7 @@ interface Candidate {
 
 // You would drive to the nearest anyway, so only the distance past it counts,
 // there and back.
-export function detourCost(extraKm: number, price: number): number {
+function detourCost(extraKm: number, price: number): number {
   return Math.max(0, extraKm) * 2 * LITRES_PER_KM * price
 }
 

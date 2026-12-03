@@ -12,7 +12,7 @@ import { radarAlertLabel } from './radar-list-logic'
 
 export const CORRIDOR_DEG = 45
 // Mid-trip only the best few stations ahead are listed; the rest wait behind a toggle.
-export const AHEAD_ROWS = 3
+const AHEAD_ROWS = 3
 // Max radars drawn as icons on the trip map (bounds DOM/Leaflet in dense areas).
 const RADAR_LAYER_CAP = 60
 

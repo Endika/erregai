@@ -1,5 +1,5 @@
 // How far ahead of the car the map centre sits, as a share of the map's extent.
-export const AHEAD_FRACTION = 0.3
+const AHEAD_FRACTION = 0.3
 
 export interface PixelOffset {
   x: number

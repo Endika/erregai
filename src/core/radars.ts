@@ -1,9 +1,9 @@
 import { type LatLon, haversineKm, isAhead } from './geo'
 import { nextProximityAlerts } from './proximity'
 
-export type RadarSource = 'dgt' | 'euskadi' | 'catalunya'
+type RadarSource = 'dgt' | 'euskadi' | 'catalunya'
 // The way a radar faces: a destination as its source names it, or along the PK.
-export type RadarDir = 'creciente' | 'decreciente' | (string & {})
+type RadarDir = 'creciente' | 'decreciente' | (string & {})
 export type Radar = {
   id: string
   lat: number

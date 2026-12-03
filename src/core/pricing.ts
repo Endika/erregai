@@ -42,7 +42,7 @@ export interface PriceReference {
 }
 
 // Below this, an average of two prices says nothing worth printing.
-export const MIN_PRICES_FOR_AVERAGE = 3
+const MIN_PRICES_FOR_AVERAGE = 3
 
 export function withinRadius(
   stations: readonly Station[],

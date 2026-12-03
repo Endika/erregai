@@ -6,7 +6,7 @@ import type { Locale } from '../i18n'
 export type Theme = 'light' | 'system' | 'dark'
 export type FuelAlertMode = 'cheap' | 'any' | 'off'
 
-export interface ManualPlace {
+interface ManualPlace {
   name: string
   province: string
   pos: LatLon

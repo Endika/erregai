@@ -49,7 +49,7 @@ export function frameKey(pos: LatLon, radiusKm: number): string {
 }
 
 // On a desktop List shares the map too, and frames the radius like Map does.
-export function framesRadius(tab: LayoutTab, desktop: boolean): boolean {
+function framesRadius(tab: LayoutTab, desktop: boolean): boolean {
   return tab === 'map' || (tab === 'list' && desktop)
 }
 

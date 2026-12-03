@@ -13,7 +13,7 @@ export interface Station {
   prices: Partial<Record<FuelId, number>>
 }
 
-export function parseSpanishNumber(s: string | undefined): number | undefined {
+function parseSpanishNumber(s: string | undefined): number | undefined {
   if (!s) return undefined
   const n = parseFloat(s.replace(',', '.'))
   return Number.isFinite(n) ? n : undefined
