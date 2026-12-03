@@ -9,7 +9,22 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 export default defineConfig({
   base: '/erregai/',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  test: { globals: true, environment: 'node' },
+  test: {
+    globals: true,
+    environment: 'node',
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['**/*.d.ts'],
+      reporter: ['text'],
+      thresholds: {
+        autoUpdate: (value: number) => Math.floor(value),
+        lines: 96,
+        branches: 91,
+        functions: 93,
+        statements: 96,
+      },
+    },
+  },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
