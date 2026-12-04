@@ -19,4 +19,3 @@ jobs:
       pages: write
       id-token: write
     uses: Endika/.github/.github/workflows/web-deploy.yml@v1
-    secrets: inherit
