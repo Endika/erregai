@@ -38,7 +38,7 @@ export function cardHost(tab: LayoutTab, desktop: boolean): CardHost {
 }
 
 // Calls back on every crossing of the breakpoint, and returns the current answer.
-// Without matchMedia (tests, very old engines) it is the phone layout.
+// Without matchMedia (very old engines) it is the phone layout.
 export function watchDesktop(
   win: Pick<Window, 'matchMedia'>,
   onChange: (desktop: boolean) => void,
