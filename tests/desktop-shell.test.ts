@@ -129,11 +129,6 @@ beforeEach(() => {
   mocks.radars = 0
 })
 
-afterEach(() => {
-  // @ts-expect-error jsdom has no matchMedia of its own; drop the stub.
-  delete window.matchMedia
-})
-
 describe('desktop shell', () => {
   it('puts the nav in the header, ahead of the view, with the current tab marked', async () => {
     const root = await boot(true)

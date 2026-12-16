@@ -12,6 +12,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    setupFiles: ['tests/setup.ts'],
     coverage: {
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['**/*.d.ts'],
