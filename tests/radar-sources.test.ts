@@ -136,6 +136,29 @@ describe('Servei Català de Trànsit export', () => {
   it('publishes no direction', () => {
     expect(radars.every((r: object) => !('dir' in r))).toBe(true)
   })
+
+  const locate = (x: string, y: string) =>
+    normalizeCatalunya([{ via: 'A-2', pk: '501,5', velocitat: '120', x, y }])[0]
+
+  it.each([
+    ['a shifted comma', '3401992,722', '4612186,153', 41.6454, 1.0811],
+    ['both commas lost', '42552972', '457695385', 41.3406, 2.1099],
+  ])('repairs coordinates with %s', (_, x, y, lat, lon) => {
+    const radar = locate(x, y)
+    expect(radar.lat).toBeCloseTo(lat, 2)
+    expect(radar.lon).toBeCloseTo(lon, 2)
+  })
+
+  it.each([
+    ['two northings', '4596258,74', '4599775'],
+    ['two northings without commas', '462228682', '462463775'],
+    ['two eastings', '392583,63', '398125,43'],
+    ['two eastings without commas', '42617478', '42412504'],
+  ])('gives no position to a row with %s', (_, x, y) => {
+    const radar = locate(x, y)
+    expect(radar.lat).toBeNaN()
+    expect(radar.lon).toBeNaN()
+  })
 })
 
 describe('Trafikoa page', () => {
