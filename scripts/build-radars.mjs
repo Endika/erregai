@@ -26,7 +26,7 @@ const SRC = new URL('../data/raw/radar-sources/', import.meta.url)
 const OUT = new URL('../src/core/radars.data.ts', import.meta.url)
 
 const URLS = {
-  dgt: 'http://infocar.dgt.es/datex2/dgt/PredefinedLocationsPublication/radares/content.xml',
+  dgt: 'https://nap.dgt.es/datex2/dgt/PredefinedLocationsPublication/radares/content.xml',
   catalunya: 'http://transit.gencat.cat/web/.content/documents/seguretat_viaria/radars.txt',
   euskadi: 'https://apps.trafikoa.euskadi.eus/lfr/web/trafikoa/cabinas-de-radar-fijo',
 }
