@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.33.1](https://github.com/Endika/erregai/compare/v1.33.0...v1.33.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **radars:** fetch DGT radars from their new host ([585b103](https://github.com/Endika/erregai/commit/585b103097401666803d7d6f5bb02abfcc3a186c))
+* **radars:** repair misplaced commas in Catalan coordinates ([032b0b2](https://github.com/Endika/erregai/commit/032b0b25203b4048371b459e02a195afd4e6c337))
+
 ## [1.33.0](https://github.com/Endika/erregai/compare/v1.32.6...v1.33.0) (2026-12-02)
 
 
