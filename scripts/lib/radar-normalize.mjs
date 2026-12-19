@@ -105,6 +105,32 @@ export function normalizeEuskadi(rows) {
   })
 }
 
+// UTM 31N bounds of Catalonia, in metres.
+const CAT_X = [255000, 535000]
+const CAT_Y = [4480000, 4760000]
+const within = (v, [min, max]) => v >= min && v <= max
+
+// Moves a lost or misplaced decimal comma back to where the value fits the range.
+const rescale = (v, range) => {
+  for (let scaled = v; scaled >= range[0]; scaled /= 10) {
+    if (within(scaled, range)) return scaled
+  }
+  return NaN
+}
+
+// Section rows sometimes repeat one axis (start and end) instead of giving x and
+// y. A northing can be rescaled into a believable easting, so it is ruled out.
+function repairCatalanUtm(x, y) {
+  if (within(x, CAT_X) && within(y, CAT_Y)) return [x, y]
+  const isNorthing = !Number.isNaN(rescale(x, CAT_Y))
+  return [isNorthing ? NaN : rescale(x, CAT_X), rescale(y, CAT_Y)]
+}
+
+function catalanPosition(rawX, rawY) {
+  const [x, y] = repairCatalanUtm(rawX, rawY)
+  return Number.isNaN(x) || Number.isNaN(y) ? { lat: NaN, lon: NaN } : utmToWgs84(x, y)
+}
+
 // Servei Catala de Transit fixed radars. Rows carry UTM 31N easting/northing
 // (ETRS89); converted to WGS84. Falls back to lat/lon when present.
 export function normalizeCatalunya(rows) {
@@ -112,7 +138,10 @@ export function normalizeCatalunya(rows) {
     const hasLatLon = row.latitud != null || row.lat != null
     const coords = hasLatLon
       ? { lat: num(row.latitud ?? row.lat), lon: num(row.longitud ?? row.lon) }
-      : utmToWgs84(num(row.utm_x ?? row.x ?? row.coord_x), num(row.utm_y ?? row.y ?? row.coord_y))
+      : catalanPosition(
+          num(row.utm_x ?? row.x ?? row.coord_x),
+          num(row.utm_y ?? row.y ?? row.coord_y),
+        )
     return withExtras(
       {
         id: `cat-${i}`,

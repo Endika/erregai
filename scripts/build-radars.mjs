@@ -86,11 +86,12 @@ for (const k of kept) {
   console.warn(`${k.source} unreachable - keeping its ${k.count} radars from ${k.since}`)
 }
 
-const all = dedupeRadars(
-  [...bySource.dgt, ...bySource.catalunya, ...bySource.euskadi].filter((r) =>
-    inSpain(r.lat, r.lon),
-  ),
-)
+const radars = [...bySource.dgt, ...bySource.catalunya, ...bySource.euskadi]
+const unplaced = radars.filter((r) => !inSpain(r.lat, r.lon))
+for (const r of unplaced) {
+  console.warn(`${r.source}: no usable coordinates for ${r.id} on ${r.via} - left out`)
+}
+const all = dedupeRadars(radars.filter((r) => inSpain(r.lat, r.lon)))
 if (all.length === 0) {
   console.error('no radars produced - aborting')
   process.exit(1)
