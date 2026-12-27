@@ -1,7 +1,23 @@
 // Turns the Ministerio's nationwide station listing into the place rows baked
 // into src/core/places.data.ts. Kept free of I/O so it can be tested directly.
 
-const ARTICLES = new Set(['el', 'la', "l'", 'los', 'las', 'les', 'els', 'es', 'sa', 'ses', 'a', 'o', 'as', 'os', 'illes'])
+const ARTICLES = new Set([
+  'el',
+  'la',
+  "l'",
+  'los',
+  'las',
+  'les',
+  'els',
+  'es',
+  'sa',
+  'ses',
+  'a',
+  'o',
+  'as',
+  'os',
+  'illes',
+])
 
 // The Ministerio files names article-last ("Coruña (A)", "Palmas (Las)").
 // People type and read them article-first. Any other bracket, such as the
@@ -50,7 +66,13 @@ export function placesFromStations(rows) {
     if (!id || !row.Municipio || lat === undefined || lon === undefined) continue
     let acc = byId.get(id)
     if (!acc) {
-      acc = { name: displayName(row.Municipio), province: displayProvince(row.Provincia ?? ''), lat: 0, lon: 0, n: 0 }
+      acc = {
+        name: displayName(row.Municipio),
+        province: displayProvince(row.Provincia ?? ''),
+        lat: 0,
+        lon: 0,
+        n: 0,
+      }
       byId.set(id, acc)
     }
     acc.lat += lat
@@ -58,6 +80,14 @@ export function placesFromStations(rows) {
     acc.n += 1
   }
   return [...byId.values()]
-    .map((p) => ({ name: p.name, province: p.province, lat: round3(p.lat / p.n), lon: round3(p.lon / p.n), n: p.n }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'es') || a.province.localeCompare(b.province, 'es'))
+    .map((p) => ({
+      name: p.name,
+      province: p.province,
+      lat: round3(p.lat / p.n),
+      lon: round3(p.lon / p.n),
+      n: p.n,
+    }))
+    .sort(
+      (a, b) => a.name.localeCompare(b.name, 'es') || a.province.localeCompare(b.province, 'es'),
+    )
 }

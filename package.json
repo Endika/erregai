@@ -7,11 +7,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/check-precache.mjs",
     "type:check": "tsc --noEmit",
-    "format": "prettier --write \"{src,tests}/**/*.{ts,json,css}\"",
-    "format:check": "prettier --check \"{src,tests}/**/*.{ts,json,css}\"",
-    "lint": "eslint src tests --ext .ts --max-warnings 0",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome check --error-on-warnings .",
     "knip": "knip",
-    "lint:fix": "eslint src tests --ext .ts --fix",
+    "lint:fix": "biome check --write .",
     "test": "vitest run",
     "test:run": "vitest run --passWithNoTests",
     "test:coverage": "vitest run --passWithNoTests --coverage",
@@ -27,27 +27,22 @@
     "leaflet": "^1.9.4"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.2.3",
-    "@eslint/js": "^10.0.1",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.12",
-    "@typescript-eslint/eslint-plugin": "^8.76.0",
-    "@typescript-eslint/parser": "^8.69.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.17.0",
     "husky": "^9.1.7",
     "jsdom": "^31.3.0",
     "knip": "^6.57.0",
-    "prettier": "^3.10.3",
     "proj4": "^2.23.0",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "minimatch": "^11.0.1",
     "workbox-build": {
       "glob": "^14.0.6"
     }

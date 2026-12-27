@@ -6,7 +6,11 @@
 // OSM data is ODbL: see the "Service area data" section of the README for the
 // attribution this obliges us to carry.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
-import { normalizeServiceAreas, isValidServiceArea, overpassElements } from './lib/services-normalize.mjs'
+import {
+  normalizeServiceAreas,
+  isValidServiceArea,
+  overpassElements,
+} from './lib/services-normalize.mjs'
 
 const SRC = new URL('../data/raw/service-sources/', import.meta.url)
 const OUT = new URL('../src/core/services.data.ts', import.meta.url)
@@ -56,12 +60,22 @@ async function overpass(query, localName) {
     if (attempt > 0) await sleep(BACKOFF_MS * attempt)
     for (const mirror of MIRRORS) {
       try {
-        const res = await fetch(mirror, { method: 'POST', body: query, headers: { 'User-Agent': UA } })
-        if (!res.ok) { console.warn(`${mirror}: HTTP ${res.status}`); continue }
+        const res = await fetch(mirror, {
+          method: 'POST',
+          body: query,
+          headers: { 'User-Agent': UA },
+        })
+        if (!res.ok) {
+          console.warn(`${mirror}: HTTP ${res.status}`)
+          continue
+        }
         const text = await res.text()
         // Overpass reports overload as an HTML error page with a 200 status, so
         // a successful response is not enough — it has to actually be JSON.
-        if (!text.trimStart().startsWith('{')) { console.warn(`${mirror}: non-JSON response (busy)`); continue }
+        if (!text.trimStart().startsWith('{')) {
+          console.warn(`${mirror}: non-JSON response (busy)`)
+          continue
+        }
         return overpassElements(JSON.parse(text))
       } catch (e) {
         console.warn(`${mirror}: ${e.message}`)
@@ -115,4 +129,6 @@ writeFileSync(
     `export const SERVICE_AREAS: readonly ServiceArea[] = [\n${body}\n]\n`,
 )
 const withHours = areas.filter((a) => a.hours).length
-console.log(`Wrote ${areas.length} service areas (${withHours} with opening hours, date ${generatedOn}).`)
+console.log(
+  `Wrote ${areas.length} service areas (${withHours} with opening hours, date ${generatedOn}).`,
+)
