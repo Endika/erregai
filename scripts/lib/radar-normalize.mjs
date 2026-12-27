@@ -44,7 +44,9 @@ const ALIASES = { ACORUÑA: 'A Coruña' }
 // Sources publish destinations in capitals; a name already in mixed case, or a
 // road code like "AG-64", is shown as is.
 export function displayPlace(v) {
-  const s = str(v).replace(/\s+-\s+/g, '-').replace(/\s+/g, ' ')
+  const s = str(v)
+    .replace(/\s+-\s+/g, '-')
+    .replace(/\s+/g, ' ')
   if (ALIASES[s]) return ALIASES[s]
   if (s !== s.toUpperCase() || /\d/.test(s)) return s
   return s
@@ -86,7 +88,10 @@ export function normalizeEuskadi(rows) {
   return rows.map((row, i) => {
     const hasLatLon = row.lat != null || row.latitud != null || row.LATITUD != null
     const coords = hasLatLon
-      ? { lat: num(row.lat ?? row.latitud ?? row.LATITUD), lon: num(row.lon ?? row.longitud ?? row.LONGITUD) }
+      ? {
+          lat: num(row.lat ?? row.latitud ?? row.LATITUD),
+          lon: num(row.lon ?? row.longitud ?? row.LONGITUD),
+        }
       : utmToWgs84(num(row.x ?? row.utm_x), num(row.y ?? row.utm_y), 'EPSG:25830')
     return withExtras(
       {

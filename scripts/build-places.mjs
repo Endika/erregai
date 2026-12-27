@@ -36,10 +36,15 @@ if (places.length < 2000) {
   process.exit(1)
 }
 
-const provinces = [...new Set(places.map((p) => p.province))].sort((a, b) => a.localeCompare(b, 'es'))
+const provinces = [...new Set(places.map((p) => p.province))].sort((a, b) =>
+  a.localeCompare(b, 'es'),
+)
 const provinceIndex = new Map(provinces.map((p, i) => [p, i]))
 const body = places
-  .map((p) => `  [${JSON.stringify(p.name)}, ${provinceIndex.get(p.province)}, ${p.lat}, ${p.lon}, ${p.n}],`)
+  .map(
+    (p) =>
+      `  [${JSON.stringify(p.name)}, ${provinceIndex.get(p.province)}, ${p.lat}, ${p.lon}, ${p.n}],`,
+  )
   .join('\n')
 const generatedOn = new Date().toISOString().slice(0, 10)
 writeFileSync(
