@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.2](https://github.com/Endika/erregai/compare/v1.33.1...v1.33.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** bump dev dependencies to clear security advisories ([ed706f0](https://github.com/Endika/erregai/commit/ed706f014e4a3d26564b39ec73a1204d24af1527))
+
 ## [1.33.1](https://github.com/Endika/erregai/compare/v1.33.0...v1.33.1) (2026-12-19)
 
 
